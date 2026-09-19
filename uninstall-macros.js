@@ -1,4 +1,7 @@
-/* Macro: cleans up everything install-macros.js installs.
+/* GENERATED FILE: do not edit. Edit build/uninstall-macros.template.js (or the MACROS
+   table in build/build.py), then run: python build/build.py
+
+   Macro: cleans up everything install-macros.js installs.
    - Removes hotbar slots 1-7 from EVERY user in the world (whether currently
      connected or not), without touching the rest of their personal hotbar
    - Deletes the 8 macros installed by install-macros.js: the 5 trait-roll-*
@@ -22,13 +25,13 @@
    they no longer accumulate over time. */
 
 // Technical identifiers of the macros currently installed by install-macros.js
-// (must stay in sync with that file)
+// (generated from the MACROS table in build/build.py, same source as install-macros.js)
 const INSTALLED_MACRO_KEYS = [
   "macro-1d4-joker", "macro-1d6-joker", "macro-1d8-joker", "macro-1d10-joker", "macro-1d12-joker",
   "custom-roll", "macro-private-message", "macro-session-start"
 ];
 
-// Hotbar slots used by install-macros.js (must stay in sync)
+// Hotbar slots used by install-macros.js (generated, same source)
 const INSTALLED_SLOTS = [1, 2, 3, 4, 5, 6, 7];
 
 // Old simple-roll-* macros (replaced by the custom-roll palette): install-macros.js
