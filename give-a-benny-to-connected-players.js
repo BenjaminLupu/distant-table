@@ -50,13 +50,14 @@ async function main() {
         game.dice3d.showForRoll(r,game.user,true);
     }
 
-    let gmActor = game.actors.getName('Meneur de jeu'); // Get GM dedicated actor
-    let gmSpeaker = ChatMessage.getSpeaker({gmActor}); // create a speaker for GM dedicated actor
+    // The message is posted under the GM's assigned character, or under the GM's account name
+    // if there is none (same convention as the private messages)
+    const gmAlias = game.user.character?.name || game.user.name;
 
     // Show a message in chat to tell players that each of them win a benny
     ChatMessage.create({
-        content: 'Vous gagnez tous un Jeton !',
-        speaker: gmSpeaker
+        content: t("benny.everyone"),
+        speaker: { alias: gmAlias }
     });
 
 }
