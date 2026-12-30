@@ -3,7 +3,7 @@
 *[Version française](README.fr.md)*
 
 A set of macros for playing **Savage Worlds (SWADE)** on **Foundry VTT**: a dice palette for trait
-rolls and any other roll, private messages between players, and Bennies. Rolls and Bennies are shown as parchment
+rolls and any other roll, private messages between players, Bennies and handouts. Rolls and Bennies are shown as parchment
 cards in the chat, in the language of each player (English or French).
 
 The macros are developed with Foundry v14, on The Forge, with the
@@ -16,7 +16,8 @@ automating a game, but I noticed that my players became less creative with the r
 knowing them less well, because they had become passive.
 
 The macros aim to reproduce what happens around a real table: rolling the dice, working out the
-modifiers by hand, receiving and spending Bennies, passing private notes to each other. The rest of
+modifiers by hand, receiving and spending Bennies, passing private notes to each other, showing each
+other a card or a letter. The rest of
 our way of playing Foundry follows the same idea:
 
 - **Initiative** is handled by the system (dealing the cards).
@@ -53,6 +54,7 @@ user of the world, connected or not:
 | 1 | Custom roll (dice palette) | Everybody |
 | 2 | Spend a Benny | Everybody |
 | 3 | Private message | Everybody |
+| 4 | Handouts | Everybody |
 | 5 | Give Bennies to players | Game Master only |
 | | `start-session` (no slot) | Runs at startup |
 
@@ -130,10 +132,42 @@ chosen character gets one Benny, and one chat card lists who got one.
 The characters offered are the ones a connected player **owns** (a player can own several). Give the
 players the *Owner* permission on their characters in Foundry.
 
+### Handouts
+
+A playing card, a letter, a portrait, a map: something to show to the table, and that the players can then show
+to each other. Nothing is written in the chat.
+
+**Getting ready.** The installer creates a **Handouts** journal, seen by the GM only. Add one *image* page per
+handout: the name of the page is its title. You can rename the journal. An image with a transparent background
+(a cut-out card) stays cut out on screen.
+
+**Broadcast.** Open the window, pick a handout, then:
+
+- **Display** (or a double click) opens it on your screen only;
+- pick connected players (or **All**), then **Broadcast** opens it for them and for you. A player can also
+  broadcast to the GM.
+
+The handout floats on screen, without a frame, with under it the name and avatar of who broadcasts it (the name
+of their character for a GM who has one). Each user moves it, enlarges or reduces it (**magnifiers**) and closes
+it on their own screen. The buttons appear when the mouse is over it; one of them reopens the window to
+broadcast it to others.
+
+In the window, a handout being broadcast has a badge, and the users who already see it are greyed out. A
+broadcast **ends by itself** when no connected user has it on screen any more. It can also be stopped from the
+image, or everything at once with **Stop all broadcasts** (the GM stops everything, a player their own).
+
+**Collections.** A player keeps every handout that was broadcast to them: their window lists them, and they can
+display them again or broadcast them in turn. They cannot add one themselves.
+
+**Hand out** (GM only). This second tab manages the collections: pick a player, connected or not, or **All**,
+then click a handout to give it without showing it, or to take it back. The player is told at once, or when they
+next connect. A handout taken back closes on their screen and they no longer broadcast it. With **All**, a badge
+such as *1/3* says that only some players have it.
+
 ### `start-session`
 
-Runs when the world starts. It draws the cards of the chat, wires the **Reply** button, registers the
-Dice So Nice colors of the dice, and plays the sounds.
+Runs when the world starts. It draws the cards of the chat, wires the **Reply** button, displays the handouts
+being broadcast, registers the Dice So Nice colors of the dice, and plays the sounds.
 
 ## Sounds (experimental)
 
@@ -153,7 +187,7 @@ Two things are handled by the macros: the colors of each die size, and the *Dark
 
 The cards and windows use the language of each player's Foundry: English (default) or French. The names of
 the macros (the tooltips of the hotbar) are fixed when they are created, in the language of the GM who
-installs them. To add a language, see [`lang/README.md`](lang/README.md).
+installs them, as is the name of the handout journal. To add a language, see [`lang/README.md`](lang/README.md).
 
 ## Credits
 
@@ -168,7 +202,7 @@ How it all works, and the choices behind it: see the **[developer guide](docs/DE
 
 | Folder or file | What it is |
 |---|---|
-| `custom-roll.js`, `private-message.js`, `spend-benny.js`, `give-bennies-to-players.js`, `start-session.js` | The macro sources |
+| `custom-roll.js`, `private-message.js`, `spend-benny.js`, `show-image.js` (handouts), `give-bennies-to-players.js`, `start-session.js` | The macro sources |
 | `build/build.py` | The build: the table of macros (slot, icon, GM only), the installer and uninstaller |
 | `lang/` | The translations, one JSON file per language |
 | `icons/`, `sounds/` | The icons (SVG) and the sounds, embedded in the installer |

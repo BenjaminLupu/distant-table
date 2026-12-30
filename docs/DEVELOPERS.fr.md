@@ -10,6 +10,7 @@ d'automatisation, une table qui reste active).
 - [Le build](#le-build)
 - [Traductions](#traductions)
 - [Cartes de tchat](#cartes-de-tchat)
+- [Aides de jeu](#aides-de-jeu)
 - [Choix de conception](#choix-de-conception)
 - [Tester](#tester)
 - [Limites connues](#limites-connues)
@@ -21,8 +22,9 @@ d'automatisation, une table qui reste active).
 | `custom-roll.js` | La palette de dés : tous les jets (de trait et libres), postés sous forme de données |
 | `private-message.js` | Messages privés entre joueurs |
 | `spend-benny.js` | Dépense un jeton (une palette si le joueur possède plusieurs personnages) |
+| `show-image.js` | La fenêtre des aides de jeu : diffuser, distribuer |
 | `give-bennies-to-players.js` | Meneur de jeu seulement : donne des jetons à des personnages |
-| `start-session.js` | Lancée au démarrage : dessine les cartes, branche les boutons, couleurs Dice So Nice, sons |
+| `start-session.js` | Lancée au démarrage : dessine les cartes, branche les boutons, affiche les aides de jeu, couleurs Dice So Nice, sons |
 | `install-macros.js`, `uninstall-macros.js` | **Générés** : installent et retirent tout en un clic |
 | `build/` | Le script de build et les modèles des deux fichiers générés |
 | `lang/` | Les traductions |
@@ -81,11 +83,15 @@ ou non (un MJ peut modifier n'importe quel utilisateur). Deux détails viennent 
 - **Les sons** sont embarqués en base64 et écrits de la même façon dans `worlds/<monde>/macro-sounds/` (liste
   dans `SOUNDS` de `build.py`). Un fichier existant est réutilisé, jamais remplacé.
 
+Enfin, il crée le **journal des aides de jeu** si aucun journal ne porte le drapeau `world.imageLibrary`
+(propriété par défaut *Aucune*). Un journal qui porte déjà le nom par défaut est adopté. Le désinstalleur ne le
+supprime jamais : il contient le travail du meneur de jeu.
+
 ### Vérifications
 
 `python build/build.py --check` sort en erreur si un fichier généré n'est pas à jour, ou si une icône
 embarquée dans une source n'est pas identique à `icons/*.svg`. Les icônes sont aussi embarquées *dans*
-certaines sources (`custom-roll.js`, `start-session.js`, `give-bennies-to-players.js`), car une macro ne peut
+certaines sources (`custom-roll.js`, `start-session.js`, `give-bennies-to-players.js`, `show-image.js`), car une macro ne peut
 pas lire `icons/` ; la vérification repère une icône changée à un seul endroit.
 
 Les fichiers générés commencent par `Generated on jj/mm/aaaa hh:mm:ss`. C'est l'heure du dernier vrai
@@ -182,6 +188,44 @@ valeurs : pas de boucle), alors :
 Deux faits, établis en lisant `ui.chat.notify` et la page dans la console, expliquent le code : une carte
 expirée **reste dans la page avec `display: none`** (il faut donc tester la visibilité, pas la présence), et
 appeler `notify` alors qu'une carte est encore visible en empilerait une seconde.
+
+## Aides de jeu
+
+Dans le code, les aides de jeu gardent leur premier nom, les images : `show-image.js`, `game.showImages`, les
+clés `show.*`. `show-image.js` n'est que la fenêtre. Tout le reste est dans le bloc `SHOWN IMAGES` de
+`start-session.js` : ce qui est affiché à l'écran, et les fonctions de `game.showImages` qu'appelle la fenêtre.
+
+### Des drapeaux, pas de socket
+
+Tout est écrit dans les drapeaux des utilisateurs (`flags.world.…`), et chaque client se redessine sur le hook
+`updateUser` :
+
+| Drapeau | Sur l'utilisateur | Contenu |
+|---|---|---|
+| `shownImages` | qui diffuse | `id`, `src`, `title`, `recipients`, `at` |
+| `imageCollection` | un joueur | `src`, `title` : ce qu'il garde |
+| `closedShows` | chacun | les `id` des diffusions qu'il a fermées |
+| `newHandouts` | un joueur | `id`, `src`, `title` : donné par le MJ, pas encore annoncé |
+
+Un joueur ne peut écrire que sur lui-même, le MJ sur tout le monde. De là viennent plusieurs règles :
+
+- **Fin d'une diffusion.** Une diffusion fermée au moins une fois, et qu'aucun utilisateur connecté n'a plus à
+  l'écran, est effacée par qui la diffusait, ou par un MJ s'il est parti. Une déconnexion ou un F5 n'arrête
+  rien à lui seul.
+- **Retirer une aide de jeu.** Le joueur est d'abord retiré des destinataires, puis de sa collection : dans
+  l'ordre inverse, son client l'y remettrait.
+- **Prévenir.** `newHandouts` reste là tant que le joueur n'est pas venu : il est prévenu à sa prochaine
+  connexion, puis la liste est vidée.
+
+### Choix
+
+- **Un affichage à nous**, et non la fenêtre d'image de Foundry : pas de cadre, donc une image détourée le
+  reste, et chacun la déplace et la dimensionne. Elle apparaît à la moitié de la hauteur de l'écran.
+- **Des boutons loupe** et non la molette : la molette ne zoomait pas la scène, mais il fallait viser l'image,
+  difficile quand elle est détourée.
+- **Double-clic.** Il est suivi à la main, car le premier clic redessine la colonne. Dans *Distribuer*, un clic
+  simple attend 0,4 s avant de changer la collection.
+- **Noms.** Un joueur est désigné par son nom de joueur ; un MJ par le nom de son personnage, s'il en a un.
 
 ## Choix de conception
 
@@ -293,6 +337,10 @@ Ce qu'une maquette ne peut pas prouver, et qui n'a pas été vérifié dans un v
 - **Jet libre** : il n'a pas de plancher : avec un modificateur négatif, le total peut être négatif.
 - **Noms** : les infobulles de la barre de raccourcis ne sont pas traduites (voir
   [Traductions](#traductions)).
+- **Secrets** : les drapeaux sont lisibles par tous les clients. Un joueur qui a une aide de jeu peut voir, à la
+  pastille et aux noms grisés, qu'elle est diffusée à d'autres.
+- **Aides de jeu** : les essayer demande un second compte connecté. La notification d'un joueur qui était
+  absent n'a été simulée que sur maquette.
 - **API** : l'API SWADE a été lue sur la branche `develop` du système (`SwadeActor.ts`, `SwadeUser.ts`) ; une
   autre version peut différer.
 - **Icône** : l'icône de *Distribuer des jetons* est `icons/gives-bennies-to-players.svg` (avec un « s » en

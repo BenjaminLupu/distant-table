@@ -9,6 +9,7 @@ what the macros do and the intent behind them (little automation, a table that s
 - [The build](#the-build)
 - [Translations](#translations)
 - [Chat cards](#chat-cards)
+- [Handouts](#handouts)
 - [Design choices](#design-choices)
 - [Testing](#testing)
 - [Known limits](#known-limits)
@@ -20,8 +21,9 @@ what the macros do and the intent behind them (little automation, a table that s
 | `custom-roll.js` | The dice palette: every roll (trait rolls and free rolls), posted as data |
 | `private-message.js` | Private messages between players |
 | `spend-benny.js` | Spends a Benny (a palette if the player owns several characters) |
+| `show-image.js` | The handout window: broadcast, hand out |
 | `give-bennies-to-players.js` | Game Master only: gives Bennies to characters |
-| `start-session.js` | Runs at startup: draws the cards, wires the buttons, Dice So Nice colors, sounds |
+| `start-session.js` | Runs at startup: draws the cards, wires the buttons, displays the handouts, Dice So Nice colors, sounds |
 | `install-macros.js`, `uninstall-macros.js` | **Generated**: install and remove everything in one click |
 | `build/` | The build script and the templates of the two generated files |
 | `lang/` | The translations |
@@ -76,11 +78,15 @@ modify any user). Two details come from constraints of Foundry:
 - **Sounds** are embedded in base64 and written the same way in `worlds/<world>/macro-sounds/` (list in
   `SOUNDS` of `build.py`). An existing file is reused, never replaced.
 
+Last, it creates the **handout journal** if no journal has the flag `world.imageLibrary` (default ownership
+*None*). A journal that already has the default name is adopted. The uninstaller never deletes it: it holds the
+work of the Game Master.
+
 ### Checks
 
 `python build/build.py --check` exits with an error if a generated file is out of date, or if an icon
 embedded in a source is not identical to `icons/*.svg`. The icons are also embedded *in* some sources
-(`custom-roll.js`, `start-session.js`, `give-bennies-to-players.js`), because a macro cannot read `icons/`;
+(`custom-roll.js`, `start-session.js`, `give-bennies-to-players.js`, `show-image.js`), because a macro cannot read `icons/`;
 the check catches an icon that was swapped in one place only.
 
 The generated files start with `Generated on dd/mm/yyyy hh:mm:ss`. That is the time of the last real
@@ -171,6 +177,44 @@ render of a message, and never when the card is redrawn with the same values: no
 Two facts, established by reading `ui.chat.notify` and the page in the console, explain the code: a card
 that has expired **stays in the page with `display: none`** (so test the visibility, not the presence), and
 calling `notify` while a card is still visible would stack a second one.
+
+## Handouts
+
+In the code, the handouts keep their first name, images: `show-image.js`, `game.showImages`, the `show.*` keys.
+`show-image.js` is only the window. Everything else is in the `SHOWN IMAGES` block of `start-session.js`: what
+is on screen, and the functions of `game.showImages` that the window calls.
+
+### Flags, no socket
+
+Everything is written in the flags of the users (`flags.world.…`), and every client redraws itself on the
+`updateUser` hook:
+
+| Flag | On the user | Content |
+|---|---|---|
+| `shownImages` | who broadcasts | `id`, `src`, `title`, `recipients`, `at` |
+| `imageCollection` | a player | `src`, `title`: what they keep |
+| `closedShows` | everybody | the `id` of the broadcasts they closed |
+| `newHandouts` | a player | `id`, `src`, `title`: given by the GM, not announced yet |
+
+A player can only write on themselves, the GM on everybody. Several rules come from that:
+
+- **End of a broadcast.** A broadcast that was closed at least once, and that no connected user has on screen
+  any more, is erased by whoever broadcast it, or by a GM if they are gone. Being disconnected, or F5, ends
+  nothing by itself.
+- **Taking a handout back.** The player is first removed from the recipients, then from their collection: the
+  other way round, their client would put it back.
+- **Telling.** `newHandouts` stays as long as the player has not come: they are told when they next connect,
+  then the list is emptied.
+
+### Choices
+
+- **A display of our own**, not Foundry's image window: no frame, so a cut-out image stays cut out, and each
+  user moves and sizes it. It appears at half the height of the screen.
+- **Magnifier buttons**, not the mouse wheel: the wheel did not zoom the scene, but it had to be aimed at the
+  image, which is hard when the image is cut out.
+- **Double click.** It is followed by hand, since the first click redraws the column. In *Hand out*, a single
+  click waits 0.4 s before changing the collection.
+- **Names.** A player goes by their own name; a GM by the name of their character, if they have one.
 
 ## Design choices
 
@@ -278,6 +322,10 @@ What a mock cannot prove, and was not checked in a real Foundry:
 - **Upgrade**: the removal of the old trait roll macros and the move of the hotbar slots.
 - **Free roll**: it has no floor: with a negative modifier, the total can be negative.
 - **Names**: the tooltips of the hotbar are not translated (see [Translations](#translations)).
+- **Secrets**: the flags can be read by every client. A player who has a handout can tell, from the badge and
+  the greyed names, that it is being broadcast to others.
+- **Handouts**: trying them takes a second connected account. The notification of a player who was away was
+  only simulated on a mock.
 - **API**: the SWADE API was read on the `develop` branch of the system (`SwadeActor.ts`, `SwadeUser.ts`);
   a different version may differ.
 - **Icon**: the icon of *Give Bennies to players* is `icons/gives-bennies-to-players.svg` (with an extra "s"

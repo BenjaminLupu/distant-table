@@ -3,7 +3,7 @@
 *[English version](README.md)*
 
 Un ensemble de macros pour jouer à **Savage Worlds (SWADE)** sur **Foundry VTT** : une palette de dés
-pour les jets de trait et tous les autres, messages privés entre joueurs et jetons. Les jets et les jetons s'affichent sous forme de cartes
+pour les jets de trait et tous les autres, messages privés entre joueurs, jetons et aides de jeu. Les jets et les jetons s'affichent sous forme de cartes
 « parchemin » dans le tchat, dans la langue de chaque joueur (français ou anglais).
 
 Les macros sont développées avec Foundry v14, sur The Forge, avec le
@@ -16,7 +16,8 @@ répréhensible, mais j'ai remarqué que mes joueurs étaient moins créatifs av
 par les méconnaître, parce qu'ils étaient devenus passifs.
 
 Les macros visent à reproduire ce qui se passe autour d'une vraie table : lancer les dés, calculer les
-modificateurs à la main, recevoir et dépenser des jetons, s'échanger des messages privés. Le reste de notre
+modificateurs à la main, recevoir et dépenser des jetons, s'échanger des messages privés, se montrer une
+carte ou une lettre. Le reste de notre
 façon de jouer sur Foundry va dans le même sens :
 
 - **L'initiative** est gérée par le système (tirage des cartes).
@@ -54,6 +55,7 @@ les utilisateurs du monde, connectés ou non :
 | 1 | Lancer personnalisé (palette de dés) | Tout le monde |
 | 2 | Dépenser un jeton | Tout le monde |
 | 3 | Message privé | Tout le monde |
+| 4 | Aides de jeu | Tout le monde |
 | 5 | Distribuer des jetons | Meneur de jeu seulement |
 | | `start-session` (sans emplacement) | Lancée au démarrage |
 
@@ -133,10 +135,42 @@ un jeton, clique le nom d'un joueur pour choisir tous ses personnages, ou clique
 Les personnages proposés sont ceux dont un joueur connecté est **propriétaire** (un joueur peut en posséder
 plusieurs). Donne aux joueurs la permission *Propriétaire* sur leurs personnages dans Foundry.
 
+### Aides de jeu
+
+Une carte à jouer, une lettre, un portrait, un plan : de quoi montrer quelque chose à la table, et permettre aux
+joueurs de se le montrer entre eux. Rien n'est écrit dans le tchat.
+
+**Préparer.** L'installeur crée un journal **Aides de jeu**, visible du MJ seulement. Ajoute-y une page de type
+*image* par aide de jeu : le nom de la page est son titre. Tu peux renommer le journal. Une image au fond
+transparent (une carte détourée) reste détourée à l'écran.
+
+**Diffuser.** Ouvre la fenêtre, choisis une aide de jeu, puis :
+
+- **Afficher** (ou double-clic) l'ouvre sur ton écran seulement ;
+- choisis des joueurs connectés (ou **Tous**), puis **Diffuser** l'ouvre chez eux et chez toi. Un joueur peut
+  aussi diffuser au MJ.
+
+L'aide de jeu flotte à l'écran, sans cadre, avec sous elle le nom et l'avatar de qui la diffuse (le nom de son
+personnage pour un MJ qui en a un). Chacun la déplace, l'agrandit ou la réduit (**loupes**) et la ferme sur son
+propre écran. Les boutons apparaissent au survol ; l'un d'eux rouvre la fenêtre pour la diffuser à d'autres.
+
+Dans la fenêtre, une aide de jeu en cours de diffusion porte une pastille, et les personnes qui la voient déjà
+sont grisées. Une diffusion **s'arrête d'elle-même** quand plus aucun connecté ne l'a à l'écran. On peut aussi
+l'arrêter depuis l'image, ou tout arrêter avec **Arrêter toutes les diffusions** (le MJ arrête tout, un joueur
+les siennes).
+
+**Collections.** Un joueur garde toutes les aides de jeu qu'on lui a diffusées : sa fenêtre les liste, et il
+peut les afficher de nouveau ou les diffuser à son tour. Il ne peut pas en ajouter lui-même.
+
+**Distribuer** (MJ seulement). Ce second onglet gère les collections : choisis un joueur, connecté ou non, ou
+**Tous**, puis clique une aide de jeu pour la lui donner sans la montrer, ou pour la lui retirer. Le joueur est
+prévenu tout de suite, ou à sa prochaine connexion. Une aide de jeu retirée se ferme chez lui et il ne la
+diffuse plus. Avec **Tous**, une pastille comme *1/3* indique que seuls certains joueurs l'ont.
+
 ### `start-session`
 
-Lancée au démarrage du monde. Elle dessine les cartes du tchat, branche le bouton **Répondre**, enregistre
-les couleurs Dice So Nice des dés et joue les sons.
+Lancée au démarrage du monde. Elle dessine les cartes du tchat, branche le bouton **Répondre**, affiche les
+aides de jeu diffusées, enregistre les couleurs Dice So Nice des dés et joue les sons.
 
 ## Sons (expérimental)
 
@@ -156,7 +190,7 @@ Les macros gèrent deux choses : les couleurs de chaque taille de dé, et l'effe
 
 Les cartes et les fenêtres utilisent la langue du Foundry de chaque joueur : anglais (par défaut) ou
 français. Les noms des macros (les infobulles de la barre de raccourcis) sont fixés à leur création, dans la
-langue du MJ qui les installe. Pour ajouter une langue, voir [`lang/README.md`](lang/README.md).
+langue du MJ qui les installe, comme le nom du journal des aides de jeu. Pour ajouter une langue, voir [`lang/README.md`](lang/README.md).
 
 ## Crédits
 
@@ -171,7 +205,7 @@ Comment tout cela fonctionne, et les choix qui le sous-tendent : voir le **[guid
 
 | Dossier ou fichier | Rôle |
 |---|---|
-| `custom-roll.js`, `private-message.js`, `spend-benny.js`, `give-bennies-to-players.js`, `start-session.js` | Les sources des macros |
+| `custom-roll.js`, `private-message.js`, `spend-benny.js`, `show-image.js` (aides de jeu), `give-bennies-to-players.js`, `start-session.js` | Les sources des macros |
 | `build/build.py` | Le build : la table des macros (emplacement, icône, MJ seulement), l'installeur et le désinstalleur |
 | `lang/` | Les traductions, un fichier JSON par langue |
 | `icons/`, `sounds/` | Les icônes (SVG) et les sons, embarqués dans l'installeur |
