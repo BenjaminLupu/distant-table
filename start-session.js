@@ -817,6 +817,343 @@ if (!game._privateMessageSoundHooked) {
     });
 }
 
+// ---------------------------------------------------------------------------------------------
+// SHOWN IMAGES
+// Images that the Game Master or a player shows to others (show-image.js). An image floats on the
+// screen without any frame (a cut-out card stays cut out): each user moves or closes it on their own
+// screen, and whoever shows it can withdraw it for everybody.
+// No socket is needed: what a user shows is written in that user's flags (flags.world.shownImages:
+// { id, src, title, recipients, at }), and every client redraws from the flags of all users when one
+// of them changes. A player keeps every image they were shown (flags.world.imageCollection:
+// { src, title }). The showings a user closed are written in their flags (flags.world.closedShows:
+// ids), so that they stay closed after F5, and so that the others know that this user does not
+// see the image any more and can be shown it again. What is still shown and was not closed comes
+// back after F5.
+// game.showImages is what show-image.js (the window) calls.
+// ---------------------------------------------------------------------------------------------
+if (!game._showImageHooked) {
+
+    game._showImageHooked = true;
+
+    const PALETTE_MACRO_KEY = "macro-show-image";
+    const elements = new Map();   // image path -> { root, caption, avatar, name, local }
+    const broken = new Set();     // paths that could not be loaded: not tried again on every change
+    let topZ = 10000;             // above the windows of Foundry
+    let writing = Promise.resolve();
+
+    const nextZ = () => ++topZ;
+
+    // Writes to the flags one after the other: each one reads the list that the previous one left
+    const queued = (job) => {
+        writing = writing.then(job).catch(error => console.error("Custom | Could not save the shown images", error));
+        return writing;
+    };
+
+    const shownBy = (user) => user.getFlag("world", "shownImages") ?? [];
+    const collectionOf = (user) => user.getFlag("world", "imageCollection") ?? [];
+
+    // Same convention as the chat cards: the assigned character if there is one, else the account
+    const look = (user) => ({
+        name: user.character?.name || user.name,
+        avatar: user.character?.img || user.avatar || "icons/svg/mystery-man.svg"
+    });
+
+    // The showings closed by this user. Kept here too, so that an image closes at once, without
+    // waiting for the flag to be saved.
+    const closed = new Set(game.user.getFlag("world", "closedShows") ?? []);
+    const saveClosed = () => queued(async () => {
+        const existing = new Set();   // forget the showings that do not exist any more
+        for (const user of game.users) for (const show of shownBy(user)) existing.add(show.id);
+        for (const id of closed) if (!existing.has(id)) closed.delete(id);
+        await game.user.setFlag("world", "closedShows", [...closed]);
+    });
+
+    // What is shown to this client right now: image path -> { title, shows: [{ userId, id, at }] }
+    const wantedImages = () => {
+        const wanted = new Map();
+        for (const user of game.users) {
+            for (const show of shownBy(user)) {
+                if (closed.has(show.id)) continue;
+                if (user.id !== game.user.id && !show.recipients?.includes(game.user.id)) continue;
+                const entry = wanted.get(show.src) ?? { title: show.title, shows: [] };
+                entry.shows.push({ userId: user.id, id: show.id, at: show.at });
+                wanted.set(show.src, entry);
+            }
+        }
+        return wanted;
+    };
+
+    // A player keeps every image they are shown
+    const remember = (images) => queued(async () => {
+        const collection = collectionOf(game.user);
+        const known = new Set(collection.map(image => image.src));
+        const added = images.filter(image => !known.has(image.src));
+        if (added.length) await game.user.setFlag("world", "imageCollection", [...collection, ...added]);
+    });
+
+    // --- On screen ----------------------------------------------------------------------------
+
+    // Same parchment as the chat cards
+    const PARCHMENT = "background:linear-gradient(145deg, #f6ecd7, #e6d8b3);border:2px solid #8b5e3c;box-shadow:2px 2px 6px rgba(0,0,0,0.3);color:#3b2f20;font-family:'Garamond','Palatino Linotype',serif;";
+
+    // "Cast" and "stop casting": a screen with waves, struck through to withdraw
+    const CAST_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:middle;"><path d="M3 8V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M3 12a8 8 0 0 1 8 8M3 16a4 4 0 0 1 4 4M3 20h.01"/></svg>`;
+    const UNCAST_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:middle;"><path d="M3 8V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M3 12a8 8 0 0 1 8 8M3 16a4 4 0 0 1 4 4M3 20h.01"/><path d="M3 3l18 18"/></svg>`;
+
+    // icon: an inline SVG, or the name of a Font Awesome icon
+    const toolButton = (icon, label, onClick) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.title = label;
+        button.setAttribute("aria-label", label);
+        button.innerHTML = icon.startsWith("<svg") ? icon : `<i class="fa-solid ${icon}" style="margin:0;"></i>`;
+        button.style.cssText = `${PARCHMENT}width:30px;height:30px;min-height:0;padding:0;margin:0;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;`;
+        button.addEventListener("pointerdown", event => event.stopPropagation());   // not a drag
+        button.addEventListener("click", onClick);
+        return button;
+    };
+
+    // Moves an image, keeping at least a part of it on the screen
+    const place = (root, left, top) => {
+        const keep = 48;
+        root.style.left = `${Math.min(Math.max(left, keep - root.offsetWidth), window.innerWidth - keep)}px`;
+        root.style.top = `${Math.min(Math.max(top, 0), window.innerHeight - keep)}px`;
+    };
+
+    const closeElement = (src) => {
+        elements.get(src)?.root.remove();
+        elements.delete(src);
+    };
+
+    // Closed by the user of this client: the others keep it
+    const closeByUser = (src) => {
+        const shows = wantedImages().get(src)?.shows ?? [];
+        for (const show of shows) closed.add(show.id);
+        closeElement(src);
+        if (shows.length) saveClosed();
+    };
+
+    // The window of show-image.js, with this image already chosen
+    const openPalette = (image) => {
+        if (game.showImages.palette?.isOpen()) {
+            game.showImages.palette.select(image);
+            return;
+        }
+        const macro = game.macros.find(m => m.getFlag("world", "macroKey") === PALETTE_MACRO_KEY);
+        if (!macro) {
+            ui.notifications.warn(t("show.no_macro"));
+            return;
+        }
+        game.showImages.pending = image;
+        macro.execute();
+    };
+
+    const openImage = (src, title) => {
+        const offset = (elements.size % 8) * 30;   // several images do not hide each other
+
+        const root = document.createElement("div");
+        root.className = "swm-shown-image";
+        root.style.cssText = `position:fixed;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:6px;visibility:hidden;user-select:none;touch-action:none;z-index:${nextZ()};`;
+
+        const frame = document.createElement("div");
+        frame.style.cssText = "position:relative;";
+
+        const img = document.createElement("img");
+        img.alt = title;
+        img.draggable = false;
+        // The shadow follows the shape of the image, transparent parts included
+        img.style.cssText = "display:block;max-width:80vw;max-height:80vh;border:none;cursor:grab;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6));";
+
+        const tools = document.createElement("div");
+        tools.style.cssText = "position:absolute;top:4px;right:4px;display:flex;gap:6px;visibility:hidden;";
+        // Withdraw for everybody: only on an image that this user shows (the GM: any shown image), see
+        // setSharers. First in the row, away from the cross that closes it here only.
+        const withdrawButton = toolButton(UNCAST_ICON, t("show.withdraw"), () => {
+            element.local = false;   // closes here too, even if this user had first looked at it alone
+            for (const userId of element.sharers) withdraw({ userId, src });
+        });
+        withdrawButton.style.display = "none";
+        withdrawButton.dataset.action = "withdraw";
+        tools.append(
+            withdrawButton,
+            toolButton(CAST_ICON, t("show.button"), () => openPalette({ src, title })),
+            toolButton("fa-xmark", t("show.close"), () => closeByUser(src))
+        );
+
+        // Who shows it: a small cartouche under the image
+        const caption = document.createElement("div");
+        caption.style.cssText = `${PARCHMENT}display:none;align-items:center;gap:6px;border-radius:999px;padding:2px 12px 2px 3px;font-size:0.95rem;line-height:1.2;white-space:nowrap;cursor:grab;`;
+        const avatar = document.createElement("img");
+        avatar.alt = "";
+        avatar.draggable = false;
+        avatar.style.cssText = "width:24px;height:24px;border-radius:50%;border:1px solid #8b5e3c;object-fit:cover;";
+        const name = document.createElement("span");
+        caption.append(avatar, name);
+
+        frame.append(img, tools);
+        root.append(frame, caption);
+
+        root.addEventListener("pointerenter", () => { tools.style.visibility = "visible"; });
+        root.addEventListener("pointerleave", () => { tools.style.visibility = "hidden"; });
+
+        // Dragging; a click also brings the image to the front
+        let drag = null;
+        root.addEventListener("pointerdown", event => {
+            root.style.zIndex = nextZ();
+            if (event.button !== 0) return;
+            drag = { x: event.clientX - root.offsetLeft, y: event.clientY - root.offsetTop };
+            root.setPointerCapture?.(event.pointerId);
+            img.style.cursor = "grabbing";
+            event.preventDefault();
+        });
+        root.addEventListener("pointermove", event => {
+            if (drag) place(root, event.clientX - drag.x, event.clientY - drag.y);
+        });
+        const drop = () => { drag = null; img.style.cursor = "grab"; };
+        root.addEventListener("pointerup", drop);
+        root.addEventListener("pointercancel", drop);
+
+        img.addEventListener("load", () => {
+            place(root, (window.innerWidth - root.offsetWidth) / 2 + offset, (window.innerHeight - root.offsetHeight) / 2 + offset);
+            root.style.visibility = "visible";
+        }, { once: true });
+        img.addEventListener("error", () => {
+            broken.add(src);
+            closeElement(src);
+            ui.notifications.warn(t("show.load_failed", { title }));
+        }, { once: true });
+
+        // sharers: the users whose showing of this image the withdraw button takes back
+        const element = { root, caption, avatar, name, withdrawButton, sharers: [], local: false };
+        elements.set(src, element);
+        document.body.append(root);
+        img.src = src;
+        return element;
+    };
+
+    const setCaption = (element, show) => {
+        const user = show ? game.users.get(show.userId) : null;
+        if (!user) {
+            element.caption.style.display = "none";
+            return;
+        }
+        const who = look(user);
+        element.avatar.src = who.avatar;
+        element.name.textContent = who.name;
+        element.caption.title = t("show.shown_by", { name: who.name });
+        element.caption.style.display = "flex";
+    };
+
+    // Whose showing of this image can be withdrawn from here: this user's own, or for the GM
+    // everybody's, including the ones the GM is not a recipient of ("for everybody" means everybody)
+    const setSharers = (element, src) => {
+        element.sharers = [];
+        for (const user of game.users) {
+            if (!game.user.isGM && user.id !== game.user.id) continue;
+            if (shownBy(user).some(entry => entry.src === src)) element.sharers.push(user.id);
+        }
+        element.withdrawButton.style.display = element.sharers.length ? "flex" : "none";
+    };
+
+    // Puts on screen what is shown to this client, and takes away what is not shown any more
+    const refresh = () => {
+        const wanted = wantedImages();
+        for (const [src, element] of elements) {
+            if (wanted.has(src)) continue;
+            if (element.local) {   // looked at by this user alone: it stays
+                setCaption(element, null);
+                setSharers(element, src);
+            } else closeElement(src);
+        }
+        const received = [];
+        for (const [src, { title, shows }] of wanted) {
+            if (shows.some(show => show.userId !== game.user.id)) received.push({ src, title });
+            if (broken.has(src)) continue;
+            const element = elements.get(src) ?? openImage(src, title);
+            const latest = shows.reduce((a, b) => (b.at > a.at ? b : a));
+            if (latest.userId === game.user.id) element.local = false;   // shared: withdrawing it closes it here too
+            setCaption(element, latest);
+            setSharers(element, src);
+        }
+        if (!game.user.isGM && received.length) remember(received);
+    };
+
+    // --- For show-image.js --------------------------------------------------------------------
+
+    // Looks at an image on this screen only: nobody else is told
+    const view = ({ src, title }) => {
+        broken.delete(src);
+        let reopened = false;   // an image still shown that was closed shows again
+        for (const user of game.users) {
+            for (const show of shownBy(user)) if (show.src === src && closed.delete(show.id)) reopened = true;
+        }
+        if (reopened) saveClosed();
+        const element = elements.get(src);
+        if (element) element.root.style.zIndex = nextZ();
+        else openImage(src, title).local = true;
+        refresh();
+    };
+
+    // Shows an image to other users. Showing it again replaces the earlier showing for the same
+    // recipients, so that the ones who had closed it see it again.
+    const show = ({ src, title, recipients }) => {
+        broken.delete(src);
+        return queued(async () => {
+            const others = shownBy(game.user)
+                .map(entry => entry.src === src ? { ...entry, recipients: entry.recipients.filter(id => !recipients.includes(id)) } : entry)
+                .filter(entry => entry.recipients.length);
+            await game.user.setFlag("world", "shownImages", [...others, { id: foundry.utils.randomID(), src, title, recipients, at: Date.now() }]);
+        });
+    };
+
+    // Takes an image back from everybody (the GM can do it for any user)
+    const withdraw = ({ userId, src }) => queued(async () => {
+        const user = game.users.get(userId);
+        await user.setFlag("world", "shownImages", shownBy(user).filter(entry => entry.src !== src));
+    });
+
+    const isShown = (src) => [...game.users].some(user => shownBy(user).some(entry => entry.src === src));
+
+    // The users who have this image on their screen: recipients, and whoever shows it, unless they
+    // closed it
+    const viewers = (src) => {
+        const ids = new Set();
+        for (const shower of game.users) {
+            for (const entry of shownBy(shower)) {
+                if (entry.src !== src) continue;
+                for (const id of [shower.id, ...entry.recipients]) {
+                    const user = game.users.get(id);
+                    if (!user) continue;
+                    const userClosed = id === game.user.id ? closed : new Set(user.getFlag("world", "closedShows") ?? []);
+                    if (!userClosed.has(entry.id)) ids.add(id);
+                }
+            }
+        }
+        return ids;
+    };
+
+    // What is being shown, one line per user and image (the GM sees everybody's)
+    const current = () => {
+        const lines = [];
+        for (const user of game.users) {
+            if (!game.user.isGM && user.id !== game.user.id) continue;
+            const bySrc = new Map();
+            for (const entry of shownBy(user)) {
+                const line = bySrc.get(entry.src) ?? { userId: user.id, src: entry.src, title: entry.title, recipients: new Set() };
+                entry.recipients.forEach(id => line.recipients.add(id));
+                bySrc.set(entry.src, line);
+            }
+            for (const line of bySrc.values()) lines.push({ ...line, recipients: [...line.recipients] });
+        }
+        return lines;
+    };
+
+    game.showImages = { view, show, withdraw, current, isShown, viewers, collection: () => collectionOf(game.user), look, nextZ, palette: null, pending: null };
+
+    Hooks.on("updateUser", () => refresh());
+    refresh();   // what is already shown when this client arrives
+}
+
 // Registers one Dice So Nice colorset per die size (plus the SWADE wild/joker die), so that
 // the [basic-dN] / [basic-wild-die] flavor tags used in the roll formulas (
 // custom-roll.js) resolve to a distinct look for each die.

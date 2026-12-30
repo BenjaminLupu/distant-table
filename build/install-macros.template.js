@@ -40,10 +40,12 @@
 
    Hotbar slots: custom-roll in 1, spend-benny in 2, private-message in 3,
    give-bennies-to-players in 5 (Game Masters only: the players do not even
-   see that macro), start-session with no slot. Slot 4 is left free.
+   see that macro), show-image in 4, start-session with no slot.
 
-   Icons: the SVG file given for each macro in the MACROS table, none for
-   start-session.
+   Icons: the SVG file given for each macro in the MACROS table (show-image has
+   none yet), none for start-session.
+
+   The installer also creates the journal of the images to show, if there is none.
 
    Macro (hotbar) icon assignment technique: see Tests/test-svg-icon.js. A
    Foundry document's "img" field requires a file path with a valid extension
@@ -113,6 +115,19 @@ __OBSOLETE_MACRO_KEYS__
   for (const macro of obsoleteMacros) {
     console.log(`Custom | Obsolete macro "${macro.name}" deleted`);
     await macro.delete();
+  }
+
+  // The journal where the Game Master puts the images to show (show-image.js), one image page per
+  // image. It is found by its flag, so it can be renamed; it is never deleted, not even by
+  // uninstall-macros.js. Nobody else can see it (default ownership "none").
+  if (!game.journal.find(journal => journal.getFlag("world", "imageLibrary"))) {
+    const name = t("show.journal_name");
+    const existing = game.journal.getName(name);
+    if (existing) {
+      await existing.setFlag("world", "imageLibrary", true);
+    } else {
+      await JournalEntry.create({ name, ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE }, flags: { world: { imageLibrary: true } } });
+    }
   }
 
   // Dedicated folder inside the world's data, created if it doesn't already exist

@@ -61,6 +61,7 @@ MACROS = [
     {"key": "custom-roll", "name": ("macro.custom_roll", {}), "slot": 1, "source": "custom-roll.js", "icon": "custom-roll.svg", "refresh": False},
     {"key": "macro-spend-benny", "name": ("macro.spend_benny", {}), "slot": 2, "source": "spend-benny.js", "icon": "spend-benny.svg", "refresh": False},
     {"key": "macro-private-message", "name": ("macro.private_message", {}), "slot": 3, "source": "private-message.js", "icon": "private-message.svg", "refresh": False},
+    {"key": "macro-show-image", "name": ("macro.show_image", {}), "slot": 4, "source": "show-image.js", "icon": None, "refresh": False},
     {"key": "macro-give-bennies-to-players", "name": ("macro.give_bennies", {}), "slot": 5, "source": "give-bennies-to-players.js", "icon": "gives-bennies-to-players.svg", "refresh": False, "gm_only": True},
     {"key": "macro-session-start", "name": "start-session", "slot": None, "source": "start-session.js", "icon": None, "refresh": True},
 ]
@@ -320,9 +321,10 @@ def icon_problems():
         wild = re.search(r"WILD_DIE_ICON_SVG = `(<svg.*?</svg>)`", text, re.S)
         if not wild or wild.group(1) != svg_body("wild-die"):
             problems.append(f"{source}: l'icône du dé sauvage n'est pas celle de icons/wild-die.svg")
-    select_all = re.search(r"SELECT_ALL_ICON_SVG = `(<svg.*?</svg>)`", read_text(ROOT / "give-bennies-to-players.js"), re.S)
-    if not select_all or select_all.group(1) != svg_body("select-all-characters"):
-        problems.append("give-bennies-to-players.js: l'icône « Tous » n'est pas celle de icons/select-all-characters.svg")
+    for source in ("give-bennies-to-players.js", "show-image.js"):
+        select_all = re.search(r"SELECT_ALL_ICON_SVG = `(<svg.*?</svg>)`", read_text(ROOT / source), re.S)
+        if not select_all or select_all.group(1) != svg_body("select-all-characters"):
+            problems.append(f"{source}: l'icône « Tous » n'est pas celle de icons/select-all-characters.svg")
     return problems
 
 
