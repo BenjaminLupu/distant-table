@@ -42,8 +42,8 @@
    give-bennies-to-players in 5 (Game Masters only: the players do not even
    see that macro), show-image in 4, start-session with no slot.
 
-   Icons: the SVG file given for each macro in the MACROS table (show-image has
-   none yet), none for start-session.
+   Icons: the SVG file given for each macro in the MACROS table, none for
+   start-session.
 
    The installer also creates the handout journal (the images to show), if there is none.
 

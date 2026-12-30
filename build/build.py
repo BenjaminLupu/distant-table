@@ -61,7 +61,7 @@ MACROS = [
     {"key": "custom-roll", "name": ("macro.custom_roll", {}), "slot": 1, "source": "custom-roll.js", "icon": "custom-roll.svg", "refresh": False},
     {"key": "macro-spend-benny", "name": ("macro.spend_benny", {}), "slot": 2, "source": "spend-benny.js", "icon": "spend-benny.svg", "refresh": False},
     {"key": "macro-private-message", "name": ("macro.private_message", {}), "slot": 3, "source": "private-message.js", "icon": "private-message.svg", "refresh": False},
-    {"key": "macro-show-image", "name": ("macro.show_image", {}), "slot": 4, "source": "show-image.js", "icon": None, "refresh": False},
+    {"key": "macro-show-image", "name": ("macro.show_image", {}), "slot": 4, "source": "show-image.js", "icon": "game-aid.svg", "refresh": False},
     {"key": "macro-give-bennies-to-players", "name": ("macro.give_bennies", {}), "slot": 5, "source": "give-bennies-to-players.js", "icon": "gives-bennies-to-players.svg", "refresh": False, "gm_only": True},
     {"key": "macro-session-start", "name": "start-session", "slot": None, "source": "start-session.js", "icon": None, "refresh": True},
 ]
