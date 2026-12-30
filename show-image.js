@@ -5,8 +5,8 @@
      / "Aides de jeu", found by its flag, so it can be renamed);
    - a player picks in their collection: the images they were shown.
    "Display" opens the image on this screen only; "Broadcast" opens it for the chosen users and for the
-   sender. "Being shown" lists what is currently shown, to withdraw it for everybody (the GM also
-   sees what the players show). The window closes once an image is viewed or shown. An image that is
+   sender. "Stop all broadcasts" takes back everything this user shows (the GM: what everybody
+   shows). The window closes once an image is viewed or shown. An image that is
    shown has a "cast" badge, and the users who already see it cannot be chosen. Two columns, each with
    its own scroll bar: the images, and the recipients with the buttons.
 
@@ -92,7 +92,9 @@
             </div>
           </div>
         </div>
-        <div class="show-current"></div>
+        <div class="show-stop-row" style="display:none;justify-content:center;border-top:1px solid rgba(127,127,127,0.5);padding-top:6px;">
+          <button type="button" class="show-stop" style="${BUTTON_STYLE}">${escape(t("show.stop_all"))}</button>
+        </div>
       </div>
     `,
     buttons: [{ action: "close", label: t("show.close"), default: true }]
@@ -102,6 +104,7 @@
   const root = dialog.element;
   const find = (selector) => root.querySelector(selector);
   find(".show-send").insertAdjacentHTML("afterbegin", `${CAST_ICON} `);
+  find(".show-stop").insertAdjacentHTML("afterbegin", `${UNCAST_ICON} `);
   const closeButton = find(".form-footer button");
   // No transition: Foundry animates its buttons, so this one would be seen shrinking
   if (closeButton) closeButton.style.cssText += "transition:none;animation:none;flex:0 0 auto;width:auto;padding:0 24px;margin:0 auto;";
@@ -194,33 +197,9 @@
     });
   };
 
-  const userName = (id) => {
-    const user = game.users.get(id);
-    return user ? images.look(user).name : "?";
-  };
-
-  const renderCurrent = () => {
-    const lines = images.current();
-    find(".show-current").innerHTML = !lines.length ? "" : `
-      <div style="border-top:1px solid rgba(127,127,127,0.5);padding-top:6px;display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto;">
-        <div style="text-align:center;font-weight:bold;">${escape(t("show.current"))}</div>
-        ${lines.map((line, index) => {
-          const names = line.recipients.map(userName).join(", ");
-          const to = line.userId === game.user.id
-            ? t("show.current_to", { names })
-            : t("show.current_by", { name: userName(line.userId), names });
-          return `
-          <div style="display:flex;align-items:center;gap:8px;">
-            <img src="${escape(line.src)}" alt="" style="width:40px;height:40px;object-fit:contain;border:none;flex:none;" />
-            <div style="flex:1;line-height:1.15;overflow-wrap:anywhere;"><strong>${escape(line.title)}</strong><br /><span style="font-size:0.85rem;opacity:0.75;">${escape(to)}</span></div>
-            <button type="button" class="show-withdraw" data-index="${index}" style="width:auto;padding:0 8px;flex:none;">${UNCAST_ICON} ${escape(t("show.withdraw"))}</button>
-          </div>`;
-        }).join("")}
-      </div>`;
-    root.querySelectorAll(".show-withdraw").forEach(el => {
-      const line = lines[Number(el.dataset.index)];
-      el.addEventListener("click", () => images.withdraw({ userId: line.userId, src: line.src }));
-    });
+  // Only there when there is something to stop
+  const renderStop = () => {
+    find(".show-stop-row").style.display = images.canStopAll() ? "flex" : "none";
   };
 
   // The hint and the buttons follow what is chosen
@@ -240,7 +219,7 @@
     const scrolled = [".show-list", ".show-recipients"].map(selector => [find(selector), find(selector).scrollTop]);
     renderImages();
     renderRecipients();
-    renderCurrent();
+    renderStop();
     renderState();
     scrolled.forEach(([column, top]) => { column.scrollTop = top; });
   };
@@ -254,6 +233,7 @@
     images.palette = null;
     dialog.close();
   };
+  find(".show-stop").addEventListener("click", () => images.stopAll());
   find(".show-view").addEventListener("click", () => {
     const image = chosenImage();
     if (!image) return;

@@ -829,7 +829,7 @@ if (!game._privateMessageSoundHooked) {
 // { src, title }). The showings a user closed are written in their flags (flags.world.closedShows:
 // ids), so that they stay closed after F5, and so that the others know that this user does not
 // see the image any more and can be shown it again. What is still shown and was not closed comes
-// back after F5.
+// back after F5. A showing ends by itself once no connected user has it on screen any more.
 // game.showImages is what show-image.js (the window) calls.
 // ---------------------------------------------------------------------------------------------
 if (!game._showImageHooked) {
@@ -1142,6 +1142,9 @@ if (!game._showImageHooked) {
 
     const isShown = (src) => [...game.users].some(user => shownBy(user).some(entry => entry.src === src));
 
+    // The showings that this user closed (this client's own set is ahead of its flag)
+    const closedBy = (user) => user.id === game.user.id ? closed : new Set(user.getFlag("world", "closedShows") ?? []);
+
     // The users who have this image on their screen: recipients, and whoever shows it, unless they
     // closed it
     const viewers = (src) => {
@@ -1152,34 +1155,48 @@ if (!game._showImageHooked) {
                 for (const id of [shower.id, ...entry.recipients]) {
                     const user = game.users.get(id);
                     if (!user) continue;
-                    const userClosed = id === game.user.id ? closed : new Set(user.getFlag("world", "closedShows") ?? []);
-                    if (!userClosed.has(entry.id)) ids.add(id);
+                    if (!closedBy(user).has(entry.id)) ids.add(id);
                 }
             }
         }
         return ids;
     };
 
-    // What is being shown, one line per user and image (the GM sees everybody's)
-    const current = () => {
-        const lines = [];
-        for (const user of game.users) {
-            if (!game.user.isGM && user.id !== game.user.id) continue;
-            const bySrc = new Map();
-            for (const entry of shownBy(user)) {
-                const line = bySrc.get(entry.src) ?? { userId: user.id, src: entry.src, title: entry.title, recipients: new Set() };
-                entry.recipients.forEach(id => line.recipients.add(id));
-                bySrc.set(entry.src, line);
-            }
-            for (const line of bySrc.values()) lines.push({ ...line, recipients: [...line.recipients] });
-        }
-        return lines;
+    // Whose showings this user can stop: their own, or for the GM everybody's
+    const stoppable = () => [...game.users]
+        .filter(user => (game.user.isGM || user.id === game.user.id) && shownBy(user).length);
+    const canStopAll = () => stoppable().length > 0;
+    const stopAll = () => queued(async () => {
+        for (const user of stoppable()) await user.setFlag("world", "shownImages", []);
+    });
+
+    // A showing is over once it was closed and no connected user has it on screen any more. Being
+    // disconnected, or refreshing the page, ends nothing by itself.
+    const isOver = (shower, entry) => {
+        const audience = [shower.id, ...entry.recipients].map(id => game.users.get(id)).filter(Boolean);
+        return audience.some(user => closedBy(user).has(entry.id))
+            && !audience.some(user => user.active && !closedBy(user).has(entry.id));
     };
 
-    game.showImages = { view, show, withdraw, current, isShown, viewers, collection: () => collectionOf(game.user), look, nextZ, palette: null, pending: null };
+    // Writes off the showings that are over: each user for their own, a Game Master for the users
+    // who are gone (a player cannot write in the flags of another one)
+    const endClosed = () => queued(async () => {
+        for (const shower of game.users) {
+            if (shower.active ? shower.id !== game.user.id : !game.user.isGM) continue;
+            const entries = shownBy(shower);
+            const kept = entries.filter(entry => !isOver(shower, entry));
+            if (kept.length !== entries.length) await shower.setFlag("world", "shownImages", kept);
+        }
+    });
 
-    Hooks.on("updateUser", () => refresh());
-    refresh();   // what is already shown when this client arrives
+    game.showImages = { view, show, withdraw, stopAll, canStopAll, isShown, viewers, collection: () => collectionOf(game.user), look, nextZ, palette: null, pending: null };
+
+    Hooks.on("updateUser", (user, changes) => {
+        refresh();
+        if (changes?.flags?.world?.closedShows !== undefined) endClosed();   // somebody closed an image
+    });
+    refresh();     // what is already shown when this client arrives
+    endClosed();   // what was closed by everybody while this client was away
 }
 
 // Registers one Dice So Nice colorset per die size (plus the SWADE wild/joker die), so that
