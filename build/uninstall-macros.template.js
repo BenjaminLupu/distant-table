@@ -6,9 +6,9 @@
    - Removes hotbar slots __SLOT_RANGE__ from EVERY user in the world (whether currently
      connected or not), without touching the rest of their personal hotbar; the slots
      that only the Game Masters get (__GM_SLOT_RANGE__) are only removed from the GMs
-   - Deletes the __MACRO_COUNT__ macros installed by install-macros.js: the 5 trait-roll-*
-     macros, custom-roll, private-message, and start-session (start-session has
-     no hotbar slot to remove — only its Macro document gets deleted)
+   - Deletes the __MACRO_COUNT__ macros installed by install-macros.js (start-session has
+     no hotbar slot to remove — only its Macro document gets deleted), and the
+     ones that earlier versions installed (see OBSOLETE_MACRO_KEYS below)
    - Also does a final one-time cleanup of the old simple-roll-* macros
      (slots 11-15), which were replaced by the custom-roll palette and are no
      longer reinstalled by install-macros.js at all (see LEGACY_* below)
@@ -32,6 +32,11 @@ __I18N__
 // (generated from the MACROS table in build/build.py, same source as install-macros.js)
 const INSTALLED_MACRO_KEYS = [
 __INSTALLED_MACRO_KEYS__
+];
+
+// Macros that earlier versions installed and that no longer exist (generated, same source)
+const OBSOLETE_MACRO_KEYS = [
+__OBSOLETE_MACRO_KEYS__
 ];
 
 // Hotbar slots used by install-macros.js (generated, same source)
@@ -61,23 +66,27 @@ const LEGACY_SLOTS = [11, 12, 13, 14, 15];
   });
   if (!confirmed) return;
 
-  // --- 1. Remove the installed slots from every user's hotbar ---
+  const allKeys = [...INSTALLED_MACRO_KEYS, ...OBSOLETE_MACRO_KEYS, ...LEGACY_MACRO_KEYS];
+  const ourIds = new Set(game.macros.filter(m => allKeys.includes(m.getFlag("world", "macroKey"))).map(m => m.id));
+
+  // --- 1. Remove the installed slots from every user's hotbar, and our macros wherever they are
+  // (a world installed by an earlier version has them in other slots) ---
   // Rebuild each user's hotbar without the installed slots, then replace the whole field
   // ("recursive: false"): the "hotbar.-=N" deletion syntax is rejected by the hotbar field's
   // validator on this version of Foundry.
   for (const user of game.users) {
     const slotsToClear = [...INSTALLED_SLOTS, ...LEGACY_SLOTS, ...(user.isGM ? GM_ONLY_SLOTS : [])];
     const filteredHotbar = Object.fromEntries(
-      Object.entries(user.hotbar).filter(([slot]) => !slotsToClear.includes(Number(slot)))
+      Object.entries(user.hotbar).filter(([slot, id]) => !slotsToClear.includes(Number(slot)) && !ourIds.has(id))
     );
     if (Object.keys(filteredHotbar).length !== Object.keys(user.hotbar).length) {
       await user.update({ hotbar: filteredHotbar }, { recursive: false });
     }
   }
 
-  // --- 2. Delete the macros installed by install-macros.js (+ the old simple-roll-* ones) ---
+  // --- 2. Delete the macros installed by install-macros.js (+ the ones of earlier versions) ---
   let deletedMacroCount = 0;
-  for (const macroKey of [...INSTALLED_MACRO_KEYS, ...LEGACY_MACRO_KEYS]) {
+  for (const macroKey of allKeys) {
     const macro = game.macros.find(m => m.getFlag("world", "macroKey") === macroKey);
     if (!macro) continue;
     await macro.delete();

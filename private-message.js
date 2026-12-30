@@ -29,18 +29,18 @@
                 // Sending user's avatar
                 const avatar = game.user.character?.img || game.user.avatar || "icons/svg/mystery-man.svg";
 
-                // PARCHMENT STYLE (matching trait-roll.js's visual style): beige/gold parchment
+                // PARCHMENT STYLE (matching the roll cards's visual style): beige/gold parchment
                 // background, #8b5e3c border, Garamond/Palatino font & gold-brass button.
-                // Layout mirrors the dice-roll result cards (trait-roll.js/custom-roll.js): an
+                // Layout mirrors the dice-roll result cards (custom-roll.js): an
                 // avatar+title header row, a simple divider, then the full-width message body.
                 const content = `
           <div class="swade-chat-message fantasy-whisper-card" style="
             display: flex;
             flex-direction: column;
             gap: 8px;
-            background: linear-gradient(145deg, #f6ecd7, #e6d8b3); /* Same parchment gradient as trait-roll.js */
-            border: 2px solid #8b5e3c; /* Same brown border as trait-roll.js */
-            box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.3); /* Same drop shadow as trait-roll.js */
+            background: linear-gradient(145deg, #f6ecd7, #e6d8b3); /* Same parchment gradient as the roll cards */
+            border: 2px solid #8b5e3c; /* Same brown border as the roll cards */
+            box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.3); /* Same drop shadow as the roll cards */
             border-radius: 12px;
             padding: 12px;
             font-family: 'Garamond', 'Palatino Linotype', serif;
@@ -50,7 +50,7 @@
                  start-session.js's renderChatMessageHTML hook: a <style> tag here would not
                  be applied. -->
 
-            <!-- Header: avatar + title, mirroring trait-roll.js's avatar+dice row -->
+            <!-- Header: avatar + title, mirroring the roll cards's avatar+dice row -->
             <div style="display: flex; align-items: center; gap: 12px;">
               <img class="fantasy-whisper-avatar" src="${foundry.utils.escapeHTML(avatar)}" alt="${foundry.utils.escapeHTML(t("common.avatar_of", { name: game.user.name }))}" style="
                 width: 64px;
@@ -67,7 +67,7 @@
                 font-family: 'Garamond', 'Palatino Linotype', serif;
                 font-weight: bold;
                 font-size: 0.9rem;
-                color: #5b3a1e; /* Same accent color as the final total in trait-roll.js */
+                color: #5b3a1e; /* Same accent color as the final total in the roll cards */
                 letter-spacing: 0.5px;
                 text-transform: uppercase;
               ">

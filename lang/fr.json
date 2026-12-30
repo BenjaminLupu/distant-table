@@ -56,7 +56,6 @@
   "macro.give_bennies": "Distribuer des jetons",
   "macro.private_message": "Message privé",
   "macro.spend_benny": "Dépenser un jeton",
-  "macro.trait_roll": "Lancer 1d{die}+Joker",
 
   "palette.hint_wild_die_active": "Dé Joker actif : un seul dé peut être sélectionné.",
   "palette.hint_wild_die_blocked": "Plusieurs dés sélectionnés : le dé Joker ne peut pas être ajouté.",

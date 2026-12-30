@@ -3,15 +3,17 @@
    sources / the MACROS table in build/build.py), then run: python build/build.py
 
    Install macro: creates (or updates, if it already exists) each of the
-   trait-roll-*, custom-roll, private-message, and start-session macros as a
+   macros listed in the MACROS table of build/build.py as a
    Foundry Macro document, assigns it its SVG icon (from the icons/ folder) if
    it has one, then assigns it to the same hotbar slot for EVERY user in the
    world (whether currently connected or not) if a slot is defined, with
    "OBSERVER" permission (can view/execute, cannot modify or delete) so that
    every player can use them, not just the installing GM.
 
-   The simple-roll-* macros have been removed (replaced by the custom-roll
-   palette, which covers the same "roll a single die" need).
+   The trait-roll-* macros have been removed (the custom-roll palette makes
+   every roll): the ones that an earlier version installed are deleted and
+   their hotbar slots emptied (see OBSOLETE_MACRO_KEYS below). So are the
+   slots that our macros used before they were moved.
 
    start-session has neither a hotbar slot nor an icon (slot/icon are null in
    MACROS below): it's a session-startup script (whisper hooks, die
@@ -33,16 +35,14 @@
 
    Each macro's code and each icon's SVG are embedded directly in this file (a
    Foundry macro script runs inside the browser, with no access to the local
-   filesystem: it cannot read trait-roll-d4.js or icons/d4-wild-die.svg from
+   filesystem: it cannot read custom-roll.js or icons/custom-roll.svg from
    disk).
 
-   Hotbar slots: trait-roll-d4..d12 in 1-5, custom-roll in 6, spend-benny in 7,
-   private-message in 8, give-bennies-to-players in 9 (Game Masters only: the
-   players do not even see that macro), start-session with no slot.
+   Hotbar slots: custom-roll in 1, spend-benny in 2, private-message in 3,
+   give-bennies-to-players in 5 (Game Masters only: the players do not even
+   see that macro), start-session with no slot. Slot 4 is left free.
 
-   Icon assignment: d4-wild-die.svg etc. for trait-roll-* (trait die + wild
-   die), custom-roll.svg for custom-roll, spend-benny.svg, private-message.svg,
-   the icon given in the MACROS table for give-bennies-to-players, none for
+   Icons: the SVG file given for each macro in the MACROS table, none for
    start-session.
 
    Macro (hotbar) icon assignment technique: see Tests/test-svg-icon.js. A
@@ -58,7 +58,7 @@
    rather than the global "FilePicker" (deprecated since Foundry v13, to be removed in v15).
 
    NOTE: conversely, the die icons displayed INSIDE the chat message posted by
-   trait-roll-* and custom-roll (not the macro's own icon) use a base64 data
+   custom-roll (not the macro's own icon) use a base64 data
    URI embedded directly in an <img> tag, since an inline <svg> there gets
    stripped by the HTML sanitizer Foundry applies to chat message content.
 
@@ -88,6 +88,32 @@ function hashString(str) {
   const MACROS = [
 __MACROS__
   ];
+
+  // Macros that earlier versions installed and that no longer exist
+  const OBSOLETE_MACRO_KEYS = [
+__OBSOLETE_MACRO_KEYS__
+  ];
+  // Hotbar slots that earlier versions gave to our macros: what is still there is removed before
+  // the slots are assigned again, so that a macro that has moved does not appear twice. Anything
+  // else a user put in these slots is left alone.
+  const PREVIOUS_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+  const macroKeyOf = macro => macro.getFlag("world", "macroKey");
+  const obsoleteMacros = game.macros.filter(m => OBSOLETE_MACRO_KEYS.includes(macroKeyOf(m)));
+  const obsoleteIds = new Set(obsoleteMacros.map(m => m.id));
+  const currentKeys = MACROS.map(({ macroKey }) => macroKey);
+  const currentIds = new Set(game.macros.filter(m => currentKeys.includes(macroKeyOf(m))).map(m => m.id));
+  for (const user of game.users) {
+    const kept = Object.fromEntries(Object.entries(user.hotbar).filter(([slot, id]) =>
+      !obsoleteIds.has(id) && !(currentIds.has(id) && PREVIOUS_SLOTS.includes(Number(slot)))));
+    if (Object.keys(kept).length !== Object.keys(user.hotbar).length) {
+      await user.update({ hotbar: kept }, { recursive: false });
+    }
+  }
+  for (const macro of obsoleteMacros) {
+    console.log(`Custom | Obsolete macro "${macro.name}" deleted`);
+    await macro.delete();
+  }
 
   // Dedicated folder inside the world's data, created if it doesn't already exist
   const targetDir = `worlds/${game.world.id}/macro-icons`;

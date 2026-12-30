@@ -3,7 +3,7 @@
    selected die (counter above 0) keeps a colored border around its icon.
    "Lancer" (Roll) sums up every selected die (each one exploding), and if the Joker is
    active, compares that sum against the Joker die alone (also exploding) and keeps the
-   higher of the two (the same mechanic as trait-roll.js, generalized from a single die to
+   higher of the two (the SWADE trait roll, generalized from a single die to
    an arbitrary pool of dice). "Annuler" (Cancel) closes the palette without rolling.
 
    The Joker die is a simple on/off toggle (never more than one at a time): in SWADE, only
@@ -13,8 +13,8 @@
    selecting a die replaces the previously selected one (also explained by a hint).
 
    The result is posted to chat as data and drawn by start-session.js (same parchment style as
-   the trait-roll-*.js cards, with modifier / difficulty buttons): a Joker rolled with a single
-   other die is a SWADE trait roll (same card as the trait-roll-*.js macros); any other roll is
+   the other cards, with modifier / difficulty buttons): a Joker rolled with a single
+   other die is a SWADE trait roll; any other roll is
    a free roll (all the dice added up, difficulty 0 by default, no raises). */
 
 (async () => {
@@ -197,7 +197,7 @@
 
     // With no regular dice selected, the Joker is rolled alone (nothing to compare against);
     // otherwise we keep the higher of the selected dice's total and the Joker alone (the
-    // same mechanic as trait-roll.js).
+    // SWADE trait roll).
     const formula = jokerEnabled
       ? (combined ? `{${combined},1d6x[basic-wild-die]}kh` : "1d6x[basic-wild-die]")
       : combined;
@@ -207,7 +207,7 @@
 
     if (game.modules.get("dice-so-nice")?.active && game.dice3d) {
       // A double 1 on a trait roll (a Joker with one other die: both show 1, so the total is 1) is a
-      // critical failure: ask Dice So Nice for its "Dark" effect on both dice (see trait-roll-d8.js).
+      // critical failure: ask Dice So Nice for its "Dark" effect on both dice.
       const isTraitRoll = jokerEnabled && Object.values(counts).reduce((sum, count) => sum + count, 0) === 1;
       if (isTraitRoll && roll.total === 1) roll.dice.forEach(die => { die.options.sfx = { specialEffect: "PlayAnimationDark" }; });
 
@@ -234,8 +234,8 @@
     const dieData = (type, die) => ({ type, faces: die.faces, results: die.results.map(result => result.result) });
 
     if (jokerEnabled && mainDiceTerms.length === 1) {
-      // A Joker rolled with a single other die is a SWADE trait roll: same card as the
-      // trait-roll-*.js macros (difficulty 4 by default, the higher of the two dice is kept).
+      // A Joker rolled with a single other die is a SWADE trait roll: its own card
+      // (difficulty 4 by default, the higher of the two dice is kept).
       ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ user }),
         content: `<p>${t("roll.trait_fallback", { die: mainDiceTerms[0].faces, total: roll.total })}</p>`,

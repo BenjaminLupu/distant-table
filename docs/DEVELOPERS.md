@@ -17,8 +17,7 @@ what the macros do and the intent behind them (little automation, a table that s
 
 | File | Role |
 |---|---|
-| `trait-roll-d4.js` … `trait-roll-d12.js` | Roll a trait die and the Wild Die, then post the result as data |
-| `custom-roll.js` | The dice palette: the same kinds of rolls, with any dice |
+| `custom-roll.js` | The dice palette: every roll (trait rolls and free rolls), posted as data |
 | `private-message.js` | Private messages between players |
 | `spend-benny.js` | Spends a Benny (a palette if the player owns several characters) |
 | `give-bennies-to-players.js` | Game Master only: gives Bennies to characters |
@@ -63,7 +62,11 @@ hotbars of the players.
 
 ### What the installer does
 
-For every macro: create or update the Macro document, write its icon as a real `.svg` file with
+First, it deletes the macros that earlier versions installed (`OBSOLETE_MACRO_KEYS` in `build.py`) and
+empties their hotbar slots. It also removes our macros from the slots 1 to 9 before assigning them again,
+so that a macro that has moved does not appear twice; anything else a user put there is left alone.
+
+Then, for every macro: create or update the Macro document, write its icon as a real `.svg` file with
 `FilePicker.upload`, and assign the hotbar slot to **every** user of the world, connected or not (a GM may
 modify any user). Two details come from constraints of Foundry:
 
@@ -129,7 +132,7 @@ running). The roll itself is in the flags:
 
 | Flag (`flags.world.…`) | Posted by | Content |
 |---|---|---|
-| `traitRoll` | trait rolls, palette (Wild Die + one die) | `dice` (`type`, `faces`, `results`: first roll then explosions), `modifier`, `difficulty`, `final` |
+| `traitRoll` | palette (Wild Die + one die) | `dice` (`type`, `faces`, `results`: first roll then explosions), `modifier`, `difficulty`, `final` |
 | `freeRoll` | palette (any other roll) | same, without the trait/wild logic |
 | `bennyCard` | `spend-benny.js` | `name`, `avatar`, `remaining` |
 | `bennyGiveCard` | `give-bennies-to-players.js` | `name`, `recipients` (`name`, `avatar`) |
@@ -197,6 +200,10 @@ just before `showForRoll`. It is a documented Dice So Nice feature, and the effe
 players' own settings are.
 
 ### The palette
+
+It is the only way to roll. An earlier version also had one macro per trait die (d4 to d12, each with the
+Wild Die); players mixed up the two, especially for a roll without the Wild Die, so those macros were
+removed. The Wild Die is not selected by default, for the same reason.
 
 The formula has **one term per die** (`1d6x + 1d6x`, not `2d6x`), so every die has its own line and its own
 explosions. The Wild Die is only allowed with **one** other die (or alone), since SWADE has no trait roll
@@ -268,6 +275,7 @@ What a mock cannot prove, and was not checked in a real Foundry:
   from Foundry's own redraw.
 - **Give Bennies**: whether a `DialogV2` button callback that returns `false` keeps the window open (used when
   nothing is selected). The palette of **Spend a Benny** avoids the question by disabling its button.
+- **Upgrade**: the removal of the old trait roll macros and the move of the hotbar slots.
 - **Free roll**: it has no floor: with a negative modifier, the total can be negative.
 - **Names**: the tooltips of the hotbar are not translated (see [Translations](#translations)).
 - **API**: the SWADE API was read on the `develop` branch of the system (`SwadeActor.ts`, `SwadeUser.ts`);

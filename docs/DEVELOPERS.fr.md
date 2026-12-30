@@ -18,8 +18,7 @@ d'automatisation, une table qui reste active).
 
 | Fichier | Rôle |
 |---|---|
-| `trait-roll-d4.js` … `trait-roll-d12.js` | Lancent un dé de trait et le dé Joker, puis postent le résultat sous forme de données |
-| `custom-roll.js` | La palette de dés : les mêmes types de jets, avec n'importe quels dés |
+| `custom-roll.js` | La palette de dés : tous les jets (de trait et libres), postés sous forme de données |
 | `private-message.js` | Messages privés entre joueurs |
 | `spend-benny.js` | Dépense un jeton (une palette si le joueur possède plusieurs personnages) |
 | `give-bennies-to-players.js` | Meneur de jeu seulement : donne des jetons à des personnages |
@@ -66,7 +65,12 @@ chez les meneurs de jeu, pour ne jamais toucher aux barres des joueurs.
 
 ### Ce que fait l'installeur
 
-Pour chaque macro : créer ou mettre à jour le document Macro, écrire son icône dans un vrai fichier `.svg`
+D'abord, il supprime les macros installées par les versions précédentes (`OBSOLETE_MACRO_KEYS` de
+`build.py`) et vide leurs emplacements. Il retire aussi nos macros des emplacements 1 à 9 avant de les
+réattribuer, pour qu'une macro déplacée n'apparaisse pas deux fois ; tout ce qu'un utilisateur y a mis
+d'autre est conservé.
+
+Ensuite, pour chaque macro : créer ou mettre à jour le document Macro, écrire son icône dans un vrai fichier `.svg`
 avec `FilePicker.upload`, et attribuer l'emplacement de barre à **tous** les utilisateurs du monde, connectés
 ou non (un MJ peut modifier n'importe quel utilisateur). Deux détails viennent de contraintes de Foundry :
 
@@ -135,7 +139,7 @@ tourne pas). Le jet lui-même est dans les drapeaux :
 
 | Drapeau (`flags.world.…`) | Posté par | Contenu |
 |---|---|---|
-| `traitRoll` | jets de trait, palette (dé Joker + un dé) | `dice` (`type`, `faces`, `results` : premier jet puis explosions), `modifier`, `difficulty`, `final` |
+| `traitRoll` | palette (dé Joker + un dé) | `dice` (`type`, `faces`, `results` : premier jet puis explosions), `modifier`, `difficulty`, `final` |
 | `freeRoll` | palette (tout autre jet) | pareil, sans la logique trait/Joker |
 | `bennyCard` | `spend-benny.js` | `name`, `avatar`, `remaining` |
 | `bennyGiveCard` | `give-bennies-to-players.js` | `name`, `recipients` (`name`, `avatar`) |
@@ -207,6 +211,10 @@ sur les deux dés d'un jet dont le total vaut 1, juste avant `showForRoll`. C'es
 Dice So Nice, et l'effet se joue quels que soient les réglages propres aux joueurs.
 
 ### La palette
+
+C'est la seule façon de lancer les dés. Une version précédente avait aussi une macro par dé de trait (d4 à
+d12, avec le dé Joker) ; les joueurs confondaient les deux, surtout pour un jet sans dé Joker, et ces
+macros ont été retirées. Pour la même raison, le dé Joker n'est pas sélectionné par défaut.
 
 La formule a **un terme par dé** (`1d6x + 1d6x`, pas `2d6x`), donc chaque dé a sa propre ligne et ses propres
 explosions. Le dé Joker n'est permis qu'avec **un seul** autre dé (ou seul), puisque SWADE n'a pas de jet de
@@ -281,6 +289,7 @@ Ce qu'une maquette ne peut pas prouver, et qui n'a pas été vérifié dans un v
 - **Distribuer des jetons** : si un rappel de bouton de `DialogV2` qui renvoie `false` garde la fenêtre
   ouverte (utilisé quand rien n'est sélectionné). La palette de **Dépenser un jeton** évite la question en
   désactivant son bouton.
+- **Mise à niveau** : la suppression des anciennes macros de jet de trait et le déplacement des boutons.
 - **Jet libre** : il n'a pas de plancher : avec un modificateur négatif, le total peut être négatif.
 - **Noms** : les infobulles de la barre de raccourcis ne sont pas traduites (voir
   [Traductions](#traductions)).

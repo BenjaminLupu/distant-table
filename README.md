@@ -2,8 +2,8 @@
 
 *[Version française](README.fr.md)*
 
-A set of macros for playing **Savage Worlds (SWADE)** on **Foundry VTT**: trait rolls, a dice
-palette, private messages between players, and Bennies. Rolls and Bennies are shown as parchment
+A set of macros for playing **Savage Worlds (SWADE)** on **Foundry VTT**: a dice palette for trait
+rolls and any other roll, private messages between players, and Bennies. Rolls and Bennies are shown as parchment
 cards in the chat, in the language of each player (English or French).
 
 The macros are developed with Foundry v14, on The Forge, with the
@@ -50,17 +50,16 @@ user of the world, connected or not:
 
 | Slot | Macro | For |
 |:---:|---|---|
-| 1 to 5 | Roll 1d4, 1d6, 1d8, 1d10, 1d12 + Wild Die | Everybody |
-| 6 | Custom roll (dice palette) | Everybody |
-| 7 | Spend a Benny | Everybody |
-| 8 | Private message | Everybody |
-| 9 | Give Bennies to players | Game Master only |
+| 1 | Custom roll (dice palette) | Everybody |
+| 2 | Spend a Benny | Everybody |
+| 3 | Private message | Everybody |
+| 5 | Give Bennies to players | Game Master only |
 | | `start-session` (no slot) | Runs at startup |
 
-<p align="center"><img src="screenshots/foundry-hotbar.png" alt="The hotbar after the installation: the five trait rolls, the palette, Spend a Benny, Private message and, for the GM, Give Bennies." width="520"></p>
+<p align="center"><img src="screenshots/foundry-hotbar.png" alt="The hotbar after the installation: the dice palette, Spend a Benny, Private message and, for the GM, Give Bennies." width="520"></p>
 
 You can run `install-macros.js` again at any time to update the macros: it never renames a macro you
-renamed. To remove everything, execute [`uninstall-macros.js`](uninstall-macros.js). Refresh the page
+renamed. It also removes the trait roll macros that an earlier version installed. To remove everything, execute [`uninstall-macros.js`](uninstall-macros.js). Refresh the page
 (F5) after each installation.
 
 > **Tip.** The SWADE system posts its own chat message when a Benny is spent or given. To avoid a
@@ -71,10 +70,21 @@ renamed. To remove everything, execute [`uninstall-macros.js`](uninstall-macros.
 
 > The screenshots use the French interface of Foundry; the cards and windows follow the language of each player.
 
-### Trait rolls (d4 to d12)
+### Custom roll (dice palette)
 
-One click rolls a **trait die** and the **Wild Die** (a d6), both exploding, and keeps the better one.
-The result is a chat card with one line per die (an exploded die shows `8💥 + 3 = 11`).
+The one window for every roll: choose how many dice of each size (d4, d6, d8, d10, d12), and
+optionally the **Wild Die** (a d6).
+
+- Every die is rolled on its own, with its own line and its own explosions (an exploded die shows
+  `8💥 + 3 = 11`).
+- **One die and the Wild Die** make a **trait roll**: the better one is kept.
+- The Wild Die can only be added when there is **one** die. With several dice, one die without the
+  Wild Die, or the Wild Die alone, the roll is a **free roll**: the dice are added up, the modifier is
+  added once, and the target number is 0 by default (no result shown until you set one).
+
+<p align="center"><img src="screenshots/dice-palette.png" alt="The dice palette" width="600"></p>
+
+#### The trait roll card
 
 <p align="center"><img src="screenshots/trait-roll.png" alt="A trait roll: the card as it appears, before the final roll" width="700"></p>
 
@@ -88,18 +98,6 @@ above the target number. The button becomes **Adjust**, to change the values aga
 - A die never goes below 1, whatever the modifier (`5 − 6 → 1`).
 - **Double 1**: if both dice show 1, the total is replaced by a 💀 (critical failure). The card cannot be
   adjusted, and Dice So Nice plays its *Dark* effect on the dice.
-
-### Custom roll (dice palette)
-
-A window to build any roll: choose how many dice of each size (d4, d6, d8, d10, d12), and optionally
-the **Wild Die**.
-
-- Every die is rolled on its own, with its own line and its own explosions.
-- The Wild Die can only be added when there is **one** die (it makes a trait roll, with the card above).
-  With several dice, or the Wild Die alone, the roll is a **free roll**: the dice are added up, the
-  modifier is added once, and the target number is 0 by default (no result shown until you set one).
-
-<p align="center"><img src="screenshots/dice-palette.png" alt="The dice palette" width="600"></p>
 
 ### Private message
 
@@ -170,7 +168,7 @@ How it all works, and the choices behind it: see the **[developer guide](docs/DE
 
 | Folder or file | What it is |
 |---|---|
-| `trait-roll-d*.js`, `custom-roll.js`, `private-message.js`, `spend-benny.js`, `give-bennies-to-players.js`, `start-session.js` | The macro sources |
+| `custom-roll.js`, `private-message.js`, `spend-benny.js`, `give-bennies-to-players.js`, `start-session.js` | The macro sources |
 | `build/build.py` | The build: the table of macros (slot, icon, GM only), the installer and uninstaller |
 | `lang/` | The translations, one JSON file per language |
 | `icons/`, `sounds/` | The icons (SVG) and the sounds, embedded in the installer |

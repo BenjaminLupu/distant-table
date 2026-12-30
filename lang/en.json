@@ -56,7 +56,6 @@
   "macro.give_bennies": "Give Bennies to players",
   "macro.private_message": "Private message",
   "macro.spend_benny": "Spend a Benny",
-  "macro.trait_roll": "Roll 1d{die} + Wild Die",
 
   "palette.hint_wild_die_active": "Wild Die active: only one die can be selected.",
   "palette.hint_wild_die_blocked": "Several dice selected: the Wild Die cannot be added.",

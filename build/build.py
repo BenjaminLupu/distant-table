@@ -6,8 +6,8 @@ Usage (from anywhere):
     python build/build.py --check   # exit 1 if a generated file is out of date
 
 Single source of truth: the MACROS table below (key, default name, hotbar slot,
-source file, icon) plus the source files themselves (trait-roll-*.js,
-custom-roll.js, private-message.js, start-session.js) and icons/*.svg.
+source file, icon) plus the source files themselves (custom-roll.js,
+private-message.js, start-session.js, ...) and icons/*.svg.
 Change a macro or the table, run this script, commit the result.
 
 The two generated files are built from build/*.template.js: edit the
@@ -58,17 +58,16 @@ BUILD = ROOT / "build"
 SOUNDS = ["lucky-coin.mp3", "whisper.mp3"]
 
 MACROS = [
-    {"key": "macro-1d4-joker", "name": ("macro.trait_roll", {"die": 4}), "slot": 1, "source": "trait-roll-d4.js", "icon": "d4-wild-die.svg", "refresh": False},
-    {"key": "macro-1d6-joker", "name": ("macro.trait_roll", {"die": 6}), "slot": 2, "source": "trait-roll-d6.js", "icon": "d6-wild-die.svg", "refresh": False},
-    {"key": "macro-1d8-joker", "name": ("macro.trait_roll", {"die": 8}), "slot": 3, "source": "trait-roll-d8.js", "icon": "d8-wild-die.svg", "refresh": False},
-    {"key": "macro-1d10-joker", "name": ("macro.trait_roll", {"die": 10}), "slot": 4, "source": "trait-roll-d10.js", "icon": "d10-wild-die.svg", "refresh": False},
-    {"key": "macro-1d12-joker", "name": ("macro.trait_roll", {"die": 12}), "slot": 5, "source": "trait-roll-d12.js", "icon": "d12-wild-die.svg", "refresh": False},
-    {"key": "custom-roll", "name": ("macro.custom_roll", {}), "slot": 6, "source": "custom-roll.js", "icon": "custom-roll.svg", "refresh": False},
-    {"key": "macro-spend-benny", "name": ("macro.spend_benny", {}), "slot": 7, "source": "spend-benny.js", "icon": "spend-benny.svg", "refresh": False},
-    {"key": "macro-private-message", "name": ("macro.private_message", {}), "slot": 8, "source": "private-message.js", "icon": "private-message.svg", "refresh": False},
-    {"key": "macro-give-bennies-to-players", "name": ("macro.give_bennies", {}), "slot": 9, "source": "give-bennies-to-players.js", "icon": "gives-bennies-to-players.svg", "refresh": False, "gm_only": True},
+    {"key": "custom-roll", "name": ("macro.custom_roll", {}), "slot": 1, "source": "custom-roll.js", "icon": "custom-roll.svg", "refresh": False},
+    {"key": "macro-spend-benny", "name": ("macro.spend_benny", {}), "slot": 2, "source": "spend-benny.js", "icon": "spend-benny.svg", "refresh": False},
+    {"key": "macro-private-message", "name": ("macro.private_message", {}), "slot": 3, "source": "private-message.js", "icon": "private-message.svg", "refresh": False},
+    {"key": "macro-give-bennies-to-players", "name": ("macro.give_bennies", {}), "slot": 5, "source": "give-bennies-to-players.js", "icon": "gives-bennies-to-players.svg", "refresh": False, "gm_only": True},
     {"key": "macro-session-start", "name": "start-session", "slot": None, "source": "start-session.js", "icon": None, "refresh": True},
 ]
+
+# Macros that earlier versions installed and that no longer exist (their flags.world.macroKey):
+# install-macros.js deletes them and empties their hotbar slots, uninstall-macros.js too.
+OBSOLETE_MACRO_KEYS = [f"macro-1d{die}-joker" for die in (4, 6, 8, 10, 12)]
 
 OUTPUTS = {
     "install-macros.js": "install-macros.template.js",
@@ -225,6 +224,7 @@ def render(template_name):
         "__MACROS__": macros_block(),
         "__SOUNDS__": sounds_block(),
         "__INSTALLED_MACRO_KEYS__": wrap_keys([m["key"] for m in MACROS]),
+        "__OBSOLETE_MACRO_KEYS__": wrap_keys(OBSOLETE_MACRO_KEYS),
         "__INSTALLED_SLOTS__": ", ".join(str(slot) for slot in everyone_slots),
         "__GM_ONLY_SLOTS__": ", ".join(str(slot) for slot in gm_slots),
         "__MACRO_COUNT__": str(len(MACROS)),
