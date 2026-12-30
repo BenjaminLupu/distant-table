@@ -88,7 +88,7 @@ optionally the **Wild Die** (a d6).
 
 #### The trait roll card
 
-<p align="center"><img src="screenshots/trait-roll.png" alt="A trait roll: the card as it appears, before the final roll" width="700"></p>
+<p align="center"><img src="screenshots/trait-roll.png" alt="A trait roll: the card as it appears, before the final roll" width="300"></p>
 
 Under the total, the person who rolled (and the GM) can set a **Modifier** (−6 to +6) and a
 **Target Number** (4 by default) with the − and + buttons, then click **Final roll**. The card then shows
@@ -116,7 +116,7 @@ system: the Benny count, the Dice So Nice animation and the SWADE rules are all 
 A card tells everybody who spent one and **how many Bennies are left**, in bold when there is one left and
 in red when there is none.
 
-<p align="center"><img src="screenshots/spend-benny.png" alt="A Benny spent, with the number of Bennies left" width="600"></p>
+<p align="center"><img src="screenshots/spend-benny.png" alt="A Benny spent, with the number of Bennies left" width="300"></p>
 
 If you **own several characters**, a small window asks which character spends the Benny (a character
 with no Benny left is greyed out; your assigned character is chosen by default).

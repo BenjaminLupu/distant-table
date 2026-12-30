@@ -90,7 +90,7 @@ La fenêtre unique pour tous les jets : choisis combien de dés de chaque taille
 
 #### La carte de jet de trait
 
-<p align="center"><img src="screenshots/trait-roll.png" alt="Un jet de trait : la carte telle qu'elle apparaît, avant le jet définitif" width="700"></p>
+<p align="center"><img src="screenshots/trait-roll.png" alt="Un jet de trait : la carte telle qu'elle apparaît, avant le jet définitif" width="300"></p>
 
 Sous le total, la personne qui a lancé (et le MJ) peut régler un **Modificateur** (−6 à +6) et une
 **Difficulté** (4 par défaut) avec les boutons − et +, puis cliquer sur **Jet définitif**. La carte montre
@@ -119,7 +119,7 @@ le compte des jetons, l'animation Dice So Nice et les règles SWADE sont gérés
 indique à tout le monde qui en a dépensé un et **combien de jetons il reste**, en gras quand il en reste un
 et en rouge quand il n'en reste plus.
 
-<p align="center"><img src="screenshots/spend-benny.png" alt="Un jeton dépensé, avec le nombre de jetons restants" width="600"></p>
+<p align="center"><img src="screenshots/spend-benny.png" alt="Un jeton dépensé, avec le nombre de jetons restants" width="300"></p>
 
 Si tu es **propriétaire de plusieurs personnages**, une petite fenêtre te demande lequel dépense le jeton
 (un personnage sans jeton est grisé ; ton personnage assigné est choisi par défaut).
