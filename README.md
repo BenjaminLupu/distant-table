@@ -58,7 +58,7 @@ user of the world, connected or not:
 | 5 | Give Bennies to players | Game Master only |
 | | `start-session` (no slot) | Runs at startup |
 
-<p align="center"><img src="screenshots/foundry-hotbar.png" alt="The hotbar after the installation: the dice palette, Spend a Benny, Private message and, for the GM, Give Bennies." width="520"></p>
+<p align="center"><img src="screenshots/foundry-hotbar.png" alt="The hotbar after the installation: the dice palette, Spend a Benny, Private message, Handouts and, for the GM, Give Bennies." width="520"></p>
 
 You can run `install-macros.js` again at any time to update the macros: it never renames a macro you
 renamed. It also removes the trait roll macros that an earlier version installed. To remove everything, execute [`uninstall-macros.js`](uninstall-macros.js). Refresh the page

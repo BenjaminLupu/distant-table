@@ -59,7 +59,7 @@ les utilisateurs du monde, connectés ou non :
 | 5 | Distribuer des jetons | Meneur de jeu seulement |
 | | `start-session` (sans emplacement) | Lancée au démarrage |
 
-<p align="center"><img src="screenshots/foundry-hotbar.png" alt="La barre de raccourcis après l'installation : la palette de dés, Dépenser un jeton, Message privé et, pour le MJ, Distribuer des jetons." width="520"></p>
+<p align="center"><img src="screenshots/foundry-hotbar.png" alt="La barre de raccourcis après l'installation : la palette de dés, Dépenser un jeton, Message privé, Aides de jeu et, pour le MJ, Distribuer des jetons." width="520"></p>
 
 Tu peux relancer `install-macros.js` à tout moment pour mettre les macros à jour : il ne renomme jamais une
 macro que tu as renommée. Il retire aussi les macros de jet de trait installées par une version précédente. Pour tout retirer, exécute [`uninstall-macros.js`](uninstall-macros.js).
