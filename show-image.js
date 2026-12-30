@@ -1,13 +1,14 @@
-/* Show an image. For the Game Master and the players.
+/* Handouts (images to show). For the Game Master and the players.
 
    A window, in the spirit of the dice palette (custom-roll.js), to pick an image and who sees it:
-   - the Game Master picks in the image pages of the journal that install-macros.js creates ("To
-     show" / "À montrer", found by its flag, so it can be renamed);
+   - the Game Master picks in the image pages of the journal that install-macros.js creates ("Handouts"
+     / "Aides de jeu", found by its flag, so it can be renamed);
    - a player picks in their collection: the images they were shown.
-   "View" opens the image on this screen only; "Show" opens it for the chosen users and for the
+   "Display" opens the image on this screen only; "Broadcast" opens it for the chosen users and for the
    sender. "Being shown" lists what is currently shown, to withdraw it for everybody (the GM also
    sees what the players show). The window closes once an image is viewed or shown. An image that is
-   shown has a "cast" badge, and the users who already see it cannot be chosen.
+   shown has a "cast" badge, and the users who already see it cannot be chosen. Two columns, each with
+   its own scroll bar: the images, and the recipients with the buttons.
 
    The image itself, its moves and who keeps it are handled by start-session.js (see its "SHOWN
    IMAGES" block), which this window calls through game.showImages. Nothing is written in the chat. */
@@ -63,27 +64,35 @@
   };
   const chosenImage = () => available().find(image => image.src === chosen) ?? null;
 
-  const others = () => game.users
-    .filter(user => user.id !== game.user.id)
-    .sort((a, b) => a.name.localeCompare(b.name));
-  const connected = () => others().filter(user => user.active);
+  // Only the users who are connected, named as on the images (see images.look): for a player, the
+  // Game Master is one of them
+  const connected = () => game.users
+    .filter(user => user.id !== game.user.id && user.active)
+    .sort((a, b) => images.look(a).name.localeCompare(images.look(b).name));
 
-  const BUTTON_STYLE = "width:auto;padding:0 16px;";
+  const BUTTON_STYLE = "width:auto;padding:0 24px;";
   const dialog = new foundry.applications.api.DialogV2({
     window: { title: t("show.title") },
     content: `
-      <div class="show-image" style="width:560px;">
+      <div class="show-image" style="width:680px;max-width:85vw;display:flex;flex-direction:column;gap:6px;">
         <div class="show-hint" style="min-height:1.3em;padding:0 4px;text-align:center;font-size:0.85rem;font-style:italic;opacity:0.75;"></div>
-        <div class="show-list" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-content:flex-start;max-height:300px;overflow-y:auto;padding:8px 4px;"></div>
-        <div style="border-top:1px solid rgba(127,127,127,0.5);padding-top:6px;">
-          <div style="text-align:center;font-weight:bold;">${escape(t("show.recipients"))}</div>
-          <div class="show-recipients" style="display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-start;padding:8px 4px;"></div>
+        <div style="display:flex;gap:12px;height:min(440px,55vh);">
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
+            <div style="text-align:center;font-weight:bold;">${escape(t("show.images"))}</div>
+            <div class="show-list" style="flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,92px);gap:12px;justify-content:center;align-content:start;align-items:start;padding:8px 4px;"></div>
+            <div style="display:flex;justify-content:center;">
+              <button type="button" class="show-view" style="${BUTTON_STYLE}"><i class="fa-solid fa-eye"></i> ${escape(t("show.view"))}</button>
+            </div>
+          </div>
+          <div style="width:230px;flex:none;display:flex;flex-direction:column;gap:6px;border-left:1px solid rgba(127,127,127,0.5);padding-left:12px;">
+            <div style="text-align:center;font-weight:bold;">${escape(t("show.recipients"))}</div>
+            <div class="show-recipients" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:6px;"></div>
+            <div style="display:flex;justify-content:center;">
+              <button type="button" class="show-send" style="${BUTTON_STYLE}">${escape(t("show.button"))}</button>
+            </div>
+          </div>
         </div>
-        <div style="display:flex;gap:8px;justify-content:center;">
-          <button type="button" class="show-view" style="${BUTTON_STYLE}"><i class="fa-solid fa-magnifying-glass"></i> ${escape(t("show.view"))}</button>
-          <button type="button" class="show-send" style="${BUTTON_STYLE}">${escape(t("show.button"))}</button>
-        </div>
-        <div class="show-current" style="margin-top:8px;"></div>
+        <div class="show-current"></div>
       </div>
     `,
     buttons: [{ action: "close", label: t("show.close"), default: true }]
@@ -93,6 +102,9 @@
   const root = dialog.element;
   const find = (selector) => root.querySelector(selector);
   find(".show-send").insertAdjacentHTML("afterbegin", `${CAST_ICON} `);
+  const closeButton = find(".form-footer button");
+  // No transition: Foundry animates its buttons, so this one would be seen shrinking
+  if (closeButton) closeButton.style.cssText += "transition:none;animation:none;flex:0 0 auto;width:auto;padding:0 24px;margin:0 auto;";
 
   // Borders: orange under the mouse, cyan when selected (same as the other windows)
   const HOVER_BORDER_COLOR = "var(--color-border-highlight, #ff6400)";
@@ -111,29 +123,37 @@
 
   const TILE_BORDER = "box-sizing:border-box;border-radius:6px;border:2px solid transparent;transition:border-color 0.15s ease, box-shadow 0.15s ease;";
   const BADGE = `<span class="show-badge" title="${escape(t("show.current"))}" style="position:absolute;top:-4px;right:-4px;display:flex;padding:3px;border-radius:50%;background:#f6ecd7;border:1px solid #8b5e3c;color:#3b2f20;pointer-events:none;">${CAST_ICON}</span>`;
-  const tile = (imgClass, data, src, size, fit, label, sublabel = "", dimmed = false, badge = "") => `
-    <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:92px;${dimmed ? "opacity:0.4;filter:grayscale(1);" : ""}">
+  const imageTile = (image, badge) => `
+    <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:92px;">
       <div style="position:relative;display:flex;">
-        <img class="${imgClass}" ${data} src="${escape(src)}" alt="${escape(label)}" title="${escape(label)}" style="width:${size}px;height:${size}px;object-fit:${fit};cursor:${dimmed ? "default" : "pointer"};${TILE_BORDER}" />
+        <img class="show-thumb" data-src="${escape(image.src)}" src="${escape(image.src)}" alt="${escape(image.title)}" title="${escape(image.title)}" style="width:80px;height:80px;object-fit:contain;cursor:pointer;${TILE_BORDER}" />
         ${badge}
       </div>
-      <div style="font-size:0.95rem;font-weight:bold;text-align:center;overflow-wrap:anywhere;line-height:1.15;">${escape(label)}</div>
-      ${sublabel ? `<div style="font-size:0.8rem;opacity:0.75;text-align:center;overflow-wrap:anywhere;line-height:1.15;">${escape(sublabel)}</div>` : ""}
+      <div style="font-size:0.95rem;font-weight:bold;text-align:center;overflow-wrap:anywhere;line-height:1.15;">${escape(image.title)}</div>
+    </div>`;
+  // One line per recipient: it stays readable with many players
+  const userRow = (rowClass, data, src, fit, label, sublabel = "", dimmed = false) => `
+    <div class="${rowClass}" ${data} title="${escape(label)}" style="flex:none;display:flex;align-items:center;gap:8px;padding:3px;cursor:${dimmed ? "default" : "pointer"};${TILE_BORDER}${dimmed ? "opacity:0.4;filter:grayscale(1);" : ""}">
+      <img src="${escape(src)}" alt="" style="width:40px;height:40px;flex:none;object-fit:${fit};border:none;border-radius:4px;" />
+      <div style="min-width:0;overflow-wrap:anywhere;line-height:1.15;">
+        <div style="font-size:0.95rem;font-weight:bold;">${escape(label)}</div>
+        ${sublabel ? `<div style="font-size:0.8rem;opacity:0.75;">${escape(sublabel)}</div>` : ""}
+      </div>
     </div>`;
 
   const renderImages = () => {
     const list = available();
     if (!list.some(image => image.src === chosen)) chosen = null;
     find(".show-list").innerHTML = list.length
-      ? list.map(image => tile("show-thumb", `data-src="${escape(image.src)}"`, image.src, 80, "contain", image.title, "", false, images.isShown(image.src) ? BADGE : "")).join("")
-      : `<div style="padding:16px;text-align:center;opacity:0.75;">${escape(isGM ? t("show.empty_library", { name: library.name }) : t("show.empty_collection"))}</div>`;
+      ? list.map(image => imageTile(image, images.isShown(image.src) ? BADGE : "")).join("")
+      : `<div style="grid-column:1/-1;padding:16px;text-align:center;opacity:0.75;">${escape(isGM ? t("show.empty_library", { name: library.name }) : t("show.empty_collection"))}</div>`;
     root.querySelectorAll(".show-thumb").forEach(el => clickable(el, () => el.dataset.src === chosen, () => {
       chosen = el.dataset.src;
       render();
     }));
   };
 
-  // Who can be chosen: connected, and not already looking at the chosen image
+  // Who can be chosen: the connected players who are not already looking at the chosen image
   const seeing = () => chosen ? images.viewers(chosen) : new Set();
   const selectable = () => {
     const already = seeing();
@@ -147,14 +167,15 @@
     for (const id of recipients) if (!isFree(id)) recipients.delete(id);
 
     const all = connected().length
-      ? tile("show-all", "", svgToDataUri(SELECT_ALL_ICON_SVG), 64, "contain", t("give.all"), "", !free.length)
+      ? userRow("show-all", "", svgToDataUri(SELECT_ALL_ICON_SVG), "contain", t("give.all"), "", !free.length)
       : "";
-    find(".show-recipients").innerHTML = all + others().map(user => {
-      const who = images.look(user);
-      const sees = user.active && already.has(user.id);
-      const sublabel = !user.active ? t("show.offline") : sees ? t("show.sees_it") : (who.name === user.name ? "" : user.name);
-      return tile("show-user", `data-user-id="${escape(user.id)}"`, who.avatar, 64, "cover", who.name, sublabel, !user.active || sees);
-    }).join("");
+    find(".show-recipients").innerHTML = !connected().length
+      ? `<div style="text-align:center;opacity:0.75;">${escape(t("show.nobody"))}</div>`
+      : all + connected().map(user => {
+        const sees = already.has(user.id);
+        const who = images.look(user);
+        return userRow("show-user", `data-user-id="${escape(user.id)}"`, who.avatar, "cover", who.name, sees ? t("show.sees_it") : "", sees);
+      }).join("");
 
     const everybody = () => free.length > 0 && free.every(user => recipients.has(user.id));
     const allEl = find(".show-all");
@@ -165,7 +186,7 @@
     });
     root.querySelectorAll(".show-user").forEach(el => {
       const id = el.dataset.userId;
-      if (!isFree(id)) return;   // not connected, or already sees it
+      if (!isFree(id)) return;   // already sees it
       clickable(el, () => recipients.has(id), () => {
         if (recipients.has(id)) recipients.delete(id); else recipients.add(id);
         render();
@@ -214,12 +235,18 @@
     find(".show-send").disabled = !image || !recipients.size;
   };
 
+  // Redrawing keeps each column where it was scrolled to
   const render = () => {
+    const scrolled = [".show-list", ".show-recipients"].map(selector => [find(selector), find(selector).scrollTop]);
     renderImages();
     renderRecipients();
     renderCurrent();
     renderState();
+    scrolled.forEach(([column, top]) => { column.scrollTop = top; });
   };
+
+  const revealChosen = () => [...root.querySelectorAll(".show-thumb")]
+    .find(el => el.dataset.src === chosen)?.scrollIntoView({ block: "nearest" });
 
   // The window closes once an image is viewed or shown, so that it does not hide it
   const closeWindow = () => {
@@ -267,11 +294,13 @@
         extra = image;
         chosen = image.src;
         render();
+        revealChosen();
       }
       toFront();
     }
   };
 
   render();
+  revealChosen();
   toFront();
 })();

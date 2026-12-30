@@ -820,8 +820,9 @@ if (!game._privateMessageSoundHooked) {
 // ---------------------------------------------------------------------------------------------
 // SHOWN IMAGES
 // Images that the Game Master or a player shows to others (show-image.js). An image floats on the
-// screen without any frame (a cut-out card stays cut out): each user moves or closes it on their own
-// screen, and whoever shows it can withdraw it for everybody.
+// screen without any frame (a cut-out card stays cut out): each user moves, enlarges, reduces or
+// closes it on their own screen, and whoever shows it can withdraw it for everybody. Every image
+// first appears at the same height, whatever the size of its file.
 // No socket is needed: what a user shows is written in that user's flags (flags.world.shownImages:
 // { id, src, title, recipients, at }), and every client redraws from the flags of all users when one
 // of them changes. A player keeps every image they were shown (flags.world.imageCollection:
@@ -836,6 +837,9 @@ if (!game._showImageHooked) {
     game._showImageHooked = true;
 
     const PALETTE_MACRO_KEY = "macro-show-image";
+    const DEFAULT_HEIGHT = 0.5;   // of the screen height, when an image appears
+    const ZOOM_STEP = 1.25;       // one click on a magnifier
+    const MIN_HEIGHT = 120;       // pixels
     const elements = new Map();   // image path -> { root, caption, avatar, name, local }
     const broken = new Set();     // paths that could not be loaded: not tried again on every change
     let topZ = 10000;             // above the windows of Foundry
@@ -852,11 +856,15 @@ if (!game._showImageHooked) {
     const shownBy = (user) => user.getFlag("world", "shownImages") ?? [];
     const collectionOf = (user) => user.getFlag("world", "imageCollection") ?? [];
 
-    // Same convention as the chat cards: the assigned character if there is one, else the account
-    const look = (user) => ({
-        name: user.character?.name || user.name,
-        avatar: user.character?.img || user.avatar || "icons/svg/mystery-man.svg"
-    });
+    // How a user is named here: a player by their own name (it is the person at the table), a Game
+    // Master by the name of their character if they have one
+    const look = (user) => {
+        const character = user.isGM ? user.character : null;
+        return {
+            name: character?.name || user.name,
+            avatar: character?.img || user.avatar || "icons/svg/mystery-man.svg"
+        };
+    };
 
     // The showings closed by this user. Kept here too, so that an image closes at once, without
     // waiting for the flag to be saved.
@@ -920,6 +928,23 @@ if (!game._showImageHooked) {
         root.style.top = `${Math.min(Math.max(top, 0), window.innerHeight - keep)}px`;
     };
 
+    // Height of an image, kept within what the screen can hold (the caption goes under it)
+    const setHeight = (img, height) => {
+        const ratio = img.naturalWidth / img.naturalHeight || 1;
+        const highest = Math.min(window.innerHeight * 0.92 - 40, (window.innerWidth * 0.95) / ratio);
+        img.style.height = `${Math.round(Math.min(Math.max(height, MIN_HEIGHT), highest))}px`;
+    };
+
+    // The top right corner stays in place, so that the buttons stay under the mouse from one click
+    // to the next; the image only moves up if its bottom would leave the screen
+    const zoom = (root, img, factor) => {
+        const before = img.getBoundingClientRect();
+        setHeight(img, before.height * factor);
+        const after = img.getBoundingClientRect();
+        const top = Math.min(root.offsetTop, window.innerHeight - root.offsetHeight);
+        place(root, root.offsetLeft + before.right - after.right, top);
+    };
+
     const closeElement = (src) => {
         elements.get(src)?.root.remove();
         elements.delete(src);
@@ -962,10 +987,10 @@ if (!game._showImageHooked) {
         img.alt = title;
         img.draggable = false;
         // The shadow follows the shape of the image, transparent parts included
-        img.style.cssText = "display:block;max-width:80vw;max-height:80vh;border:none;cursor:grab;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6));";
+        img.style.cssText = "display:block;max-width:none;border:none;cursor:grab;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6));";
 
         const tools = document.createElement("div");
-        tools.style.cssText = "position:absolute;top:4px;right:4px;display:flex;gap:6px;visibility:hidden;";
+        tools.style.cssText = "position:absolute;top:4px;right:4px;width:max-content;display:flex;gap:6px;visibility:hidden;";
         // Withdraw for everybody: only on an image that this user shows (the GM: any shown image), see
         // setSharers. First in the row, away from the cross that closes it here only.
         const withdrawButton = toolButton(UNCAST_ICON, t("show.withdraw"), () => {
@@ -977,6 +1002,8 @@ if (!game._showImageHooked) {
         tools.append(
             withdrawButton,
             toolButton(CAST_ICON, t("show.button"), () => openPalette({ src, title })),
+            toolButton("fa-magnifying-glass-minus", t("show.zoom_out"), () => zoom(root, img, 1 / ZOOM_STEP)),
+            toolButton("fa-magnifying-glass-plus", t("show.zoom_in"), () => zoom(root, img, ZOOM_STEP)),
             toolButton("fa-xmark", t("show.close"), () => closeByUser(src))
         );
 
@@ -1014,6 +1041,7 @@ if (!game._showImageHooked) {
         root.addEventListener("pointercancel", drop);
 
         img.addEventListener("load", () => {
+            setHeight(img, window.innerHeight * DEFAULT_HEIGHT);
             place(root, (window.innerWidth - root.offsetWidth) / 2 + offset, (window.innerHeight - root.offsetHeight) / 2 + offset);
             root.style.visibility = "visible";
         }, { once: true });

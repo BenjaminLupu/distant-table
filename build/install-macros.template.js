@@ -45,7 +45,7 @@
    Icons: the SVG file given for each macro in the MACROS table (show-image has
    none yet), none for start-session.
 
-   The installer also creates the journal of the images to show, if there is none.
+   The installer also creates the handout journal (the images to show), if there is none.
 
    Macro (hotbar) icon assignment technique: see Tests/test-svg-icon.js. A
    Foundry document's "img" field requires a file path with a valid extension
