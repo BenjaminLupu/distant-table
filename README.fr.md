@@ -150,6 +150,8 @@ transparent (une carte détourée) reste détourée à l'écran.
 - choisis des joueurs connectés (ou **Tous**), puis **Diffuser** l'ouvre chez eux et chez toi. Un joueur peut
   aussi diffuser au MJ.
 
+<p align="center"><img src="screenshots/handouts-casting.png" alt="La fenêtre des aides de jeu vue par un joueur : ses aides de jeu à gauche, les destinataires à droite" width="600"></p>
+
 L'aide de jeu flotte à l'écran, sans cadre, avec sous elle le nom et l'avatar de qui la diffuse (le nom de son
 personnage pour un MJ qui en a un). Chacun la déplace, l'agrandit ou la réduit (**loupes**) et la ferme sur son
 propre écran. Les boutons apparaissent au survol ; l'un d'eux rouvre la fenêtre pour la diffuser à d'autres.
@@ -166,6 +168,8 @@ peut les afficher de nouveau ou les diffuser à son tour. Il ne peut pas en ajou
 **Tous**, puis clique une aide de jeu pour la lui donner sans la montrer, ou pour la lui retirer. Le joueur est
 prévenu tout de suite, ou à sa prochaine connexion. Une aide de jeu retirée se ferme chez lui et il ne la
 diffuse plus. Avec **Tous**, une pastille comme *1/3* indique que seuls certains joueurs l'ont.
+
+<p align="center"><img src="screenshots/handouts-distributing.png" alt="L'onglet Distribuer : Tous et les joueurs, connectés ou non" width="460"></p>
 
 ### `start-session`
 

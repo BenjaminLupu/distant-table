@@ -147,6 +147,8 @@ handout: the name of the page is its title. You can rename the journal. An image
 - pick connected players (or **All**), then **Broadcast** opens it for them and for you. A player can also
   broadcast to the GM.
 
+<p align="center"><img src="screenshots/handouts-casting.png" alt="The handout window as a player sees it: their handouts on the left, the recipients on the right" width="600"></p>
+
 The handout floats on screen, without a frame, with under it the name and avatar of who broadcasts it (the name
 of their character for a GM who has one). Each user moves it, enlarges or reduces it (**magnifiers**) and closes
 it on their own screen. The buttons appear when the mouse is over it; one of them reopens the window to
@@ -163,6 +165,8 @@ display them again or broadcast them in turn. They cannot add one themselves.
 then click a handout to give it without showing it, or to take it back. The player is told at once, or when they
 next connect. A handout taken back closes on their screen and they no longer broadcast it. With **All**, a badge
 such as *1/3* says that only some players have it.
+
+<p align="center"><img src="screenshots/handouts-distributing.png" alt="The Hand out tab: All and the players, connected or not" width="460"></p>
 
 ### `start-session`
 
