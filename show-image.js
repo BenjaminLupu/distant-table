@@ -9,6 +9,10 @@
    shows). The window closes once an image is viewed or shown. An image that is
    shown has a "cast" badge, and the users who already see it cannot be chosen. Two columns, each with
    its own scroll bar: the images, and the recipients with the buttons.
+   The Game Master has a second tab, "Hand out" / "Distribuer": pick a player, connected or not, and click a
+   handout to put it in their collection without showing it, or to take it back ("All": every
+   player at once; a number on a handout says how many of them have it). In both tabs, a
+   double click on a handout displays it.
 
    The image itself, its moves and who keeps it are handled by start-session.js (see its "SHOWN
    IMAGES" block), which this window calls through game.showImages. Nothing is written in the chat. */
@@ -52,15 +56,24 @@
   let chosen = pending?.src ?? null;   // path of the chosen image
   let extra = pending ?? null;         // an image taken from the screen that is not in the list
   const recipients = new Set();        // user ids
+  let tab = "broadcast";               // or "collections" (Game Master only)
+  let collector = null;                // the player whose collection is shown in that tab, or all
+  const EVERYBODY = "*";
+  // Double clicks are followed by hand: the first click redraws the column (Broadcast) or must not
+  // change the collection yet (Hand out)
+  const DOUBLE_CLICK_MS = 400;
+  let lastClick = { src: null, time: 0 };   // Broadcast
+  const waiting = new Map();                // Hand out: player and image -> the change to come
 
   // The images that can be picked: the journal pages (GM), or the collection (player)
+  const libraryImages = () => library.pages.filter(page => page.type === "image" && page.src)
+    .sort((a, b) => a.sort - b.sort)
+    .map(page => ({ src: page.src, title: page.name }));
   const available = () => {
-    const list = isGM
-      ? library.pages.filter(page => page.type === "image" && page.src)
-        .sort((a, b) => a.sort - b.sort)
-        .map(page => ({ src: page.src, title: page.name }))
-      : images.collection();
-    return extra && !list.some(image => image.src === extra.src) ? [extra, ...list] : list;
+    const list = isGM ? libraryImages() : images.collection();
+    // A player cannot show any more what was taken back from them (it left their screen)
+    const added = extra && (isGM || images.isOnScreen(extra.src)) && !list.some(image => image.src === extra.src);
+    return added ? [extra, ...list] : list;
   };
   const chosenImage = () => available().find(image => image.src === chosen) ?? null;
 
@@ -71,11 +84,22 @@
     .sort((a, b) => images.look(a).name.localeCompare(images.look(b).name));
 
   const BUTTON_STYLE = "width:auto;padding:0 24px;";
+  // Tabs rather than buttons: they stand on a line that stops under the one in front. No
+  // background is painted, so that this works with a light theme as with a dark one.
+  const TAB_LINE = "rgba(127,127,127,0.6)";
+  const TAB_STYLE = "flex:none;width:auto;height:34px;margin:0;padding:0 22px;background:transparent;box-shadow:none;transition:none;border-style:solid;border-width:3px 1px 1px;border-radius:8px 8px 0 0;cursor:pointer;";
   const dialog = new foundry.applications.api.DialogV2({
     window: { title: t("show.title") },
     content: `
       <div class="show-image" style="width:680px;max-width:85vw;display:flex;flex-direction:column;gap:6px;">
+        ${!isGM ? "" : `<div style="display:flex;align-items:flex-end;">
+          <span style="flex:none;width:12px;border-bottom:1px solid ${TAB_LINE};"></span>
+          <button type="button" class="show-tab" data-tab="broadcast" style="${TAB_STYLE}">${escape(t("show.tab_broadcast"))}</button>
+          <button type="button" class="show-tab" data-tab="collections" style="${TAB_STYLE}">${escape(t("show.tab_collections"))}</button>
+          <span style="flex:1;border-bottom:1px solid ${TAB_LINE};"></span>
+        </div>`}
         <div class="show-hint" style="min-height:1.3em;padding:0 4px;text-align:center;font-size:0.85rem;font-style:italic;opacity:0.75;"></div>
+        <div class="show-pane-broadcast" style="display:flex;flex-direction:column;gap:6px;">
         <div style="display:flex;gap:12px;height:min(440px,55vh);">
           <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
             <div style="text-align:center;font-weight:bold;">${escape(t("show.images"))}</div>
@@ -95,6 +119,17 @@
         <div class="show-stop-row" style="display:none;justify-content:center;border-top:1px solid rgba(127,127,127,0.5);padding-top:6px;">
           <button type="button" class="show-stop" style="${BUTTON_STYLE}">${escape(t("show.stop_all"))}</button>
         </div>
+        </div>
+        ${!isGM ? "" : `<div class="show-pane-collections" style="display:none;gap:12px;height:min(440px,55vh);">
+          <div style="width:230px;flex:none;display:flex;flex-direction:column;gap:6px;border-right:1px solid rgba(127,127,127,0.5);padding-right:12px;">
+            <div style="text-align:center;font-weight:bold;">${escape(t("show.players"))}</div>
+            <div class="show-players" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:6px;"></div>
+          </div>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
+            <div style="text-align:center;font-weight:bold;">${escape(t("show.images"))}</div>
+            <div class="show-owned" style="flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,92px);gap:12px;justify-content:center;align-content:start;align-items:start;padding:8px 4px;"></div>
+          </div>
+        </div>`}
       </div>
     `,
     buttons: [{ action: "close", label: t("show.close"), default: true }]
@@ -126,14 +161,16 @@
 
   const TILE_BORDER = "box-sizing:border-box;border-radius:6px;border:2px solid transparent;transition:border-color 0.15s ease, box-shadow 0.15s ease;";
   const BADGE = `<span class="show-badge" title="${escape(t("show.current"))}" style="position:absolute;top:-4px;right:-4px;display:flex;padding:3px;border-radius:50%;background:#f6ecd7;border:1px solid #8b5e3c;color:#3b2f20;pointer-events:none;">${CAST_ICON}</span>`;
-  const imageTile = (image, badge) => `
+  const imageTile = (image, badge, tileClass = "show-thumb") => `
     <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:92px;">
       <div style="position:relative;display:flex;">
-        <img class="show-thumb" data-src="${escape(image.src)}" src="${escape(image.src)}" alt="${escape(image.title)}" title="${escape(image.title)}" style="width:80px;height:80px;object-fit:contain;cursor:pointer;${TILE_BORDER}" />
+        <img class="${tileClass}" data-src="${escape(image.src)}" src="${escape(image.src)}" alt="${escape(image.title)}" title="${escape(image.title)}" style="width:80px;height:80px;object-fit:contain;cursor:pointer;${TILE_BORDER}" />
         ${badge}
       </div>
       <div style="font-size:0.95rem;font-weight:bold;text-align:center;overflow-wrap:anywhere;line-height:1.15;">${escape(image.title)}</div>
     </div>`;
+  const OWNED_BADGE = `<span class="show-owned-badge" style="position:absolute;top:-4px;right:-4px;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#26c6da;color:#06343a;pointer-events:none;"><i class="fa-solid fa-check" style="margin:0;"></i></span>`;
+  const partBadge = (text) => `<span class="show-part-badge" style="position:absolute;top:-4px;right:-4px;padding:1px 6px;border-radius:999px;background:#f6ecd7;border:1px solid #8b5e3c;color:#3b2f20;font-size:0.8rem;font-weight:bold;pointer-events:none;">${text}</span>`;
   // One line per recipient: it stays readable with many players
   const userRow = (rowClass, data, src, fit, label, sublabel = "", dimmed = false) => `
     <div class="${rowClass}" ${data} title="${escape(label)}" style="flex:none;display:flex;align-items:center;gap:8px;padding:3px;cursor:${dimmed ? "default" : "pointer"};${TILE_BORDER}${dimmed ? "opacity:0.4;filter:grayscale(1);" : ""}">
@@ -151,8 +188,11 @@
       ? list.map(image => imageTile(image, images.isShown(image.src) ? BADGE : "")).join("")
       : `<div style="grid-column:1/-1;padding:16px;text-align:center;opacity:0.75;">${escape(isGM ? t("show.empty_library", { name: library.name }) : t("show.empty_collection"))}</div>`;
     root.querySelectorAll(".show-thumb").forEach(el => clickable(el, () => el.dataset.src === chosen, () => {
-      chosen = el.dataset.src;
-      render();
+      const { src } = el.dataset;
+      const again = lastClick.src === src && Date.now() - lastClick.time < DOUBLE_CLICK_MS;
+      lastClick = { src, time: Date.now() };
+      chosen = src;
+      if (again) display(chosenImage()); else render();
     }));
   };
 
@@ -202,11 +242,90 @@
     find(".show-stop-row").style.display = images.canStopAll() ? "flex" : "none";
   };
 
+  // Collections (Game Master): every player, connected or not, then what the chosen one has
+  const players = () => game.users.filter(user => !user.isGM)
+    .sort((a, b) => images.look(a).name.localeCompare(images.look(b).name));
+
+  const renderCollections = () => {
+    find(".show-players").innerHTML = players().length
+      ? userRow("show-player", `data-user-id="${EVERYBODY}"`, svgToDataUri(SELECT_ALL_ICON_SVG), "contain", t("give.all"))
+      + players().map(user => {
+        const who = images.look(user);
+        return userRow("show-player", `data-user-id="${escape(user.id)}"`, who.avatar, "cover", who.name, user.active ? "" : t("show.offline"));
+      }).join("")
+      : `<div style="text-align:center;opacity:0.75;">${escape(t("show.no_player"))}</div>`;
+    root.querySelectorAll(".show-player").forEach(el => clickable(el, () => el.dataset.userId === collector, () => {
+      collector = el.dataset.userId;
+      render();
+    }));
+
+    if (!collector) {
+      find(".show-owned").innerHTML = "";
+      return;
+    }
+    const ids = collector === EVERYBODY ? players().map(user => user.id) : [collector];
+    const owns = (id, src) => images.collection(id).some(image => image.src === src);
+    const owners = (src) => ids.filter(id => owns(id, src)).length;
+    const has = (src) => owners(src) === ids.length;
+    const badge = (src) => {
+      if (has(src)) return OWNED_BADGE;
+      return owners(src) ? partBadge(`${owners(src)}/${ids.length}`) : "";
+    };
+    // Also what the player has but is not in the journal any more, so that it can be taken back
+    const list = libraryImages();
+    for (const image of ids.flatMap(id => images.collection(id))) {
+      if (!list.some(other => other.src === image.src)) list.push(image);
+    }
+    find(".show-owned").innerHTML = list.length
+      ? list.map(image => imageTile(image, badge(image.src), "show-collect")).join("")
+      : `<div style="grid-column:1/-1;padding:16px;text-align:center;opacity:0.75;">${escape(t("show.empty_library", { name: library.name }))}</div>`;
+    root.querySelectorAll(".show-collect").forEach(el => {
+      const { src } = el.dataset;
+      clickable(el, () => has(src), () => {
+        const image = list.find(other => other.src === src);
+        const key = `${collector} ${src}`;
+        if (waiting.has(key)) {   // second click: display, and leave the collection as it was
+          clearTimeout(waiting.get(key));
+          waiting.delete(key);
+          display(image);
+          return;
+        }
+        waiting.set(key, setTimeout(() => {
+          waiting.delete(key);
+          const missing = ids.filter(id => !owns(id, src));
+          if (missing.length) missing.forEach(userId => images.give({ userId, src, title: image.title }));
+          else ids.forEach(userId => images.takeBack({ userId, src }));
+        }, DOUBLE_CLICK_MS));
+      });
+    });
+  };
+
+  // Which tab is in front
+  const renderTabs = () => {
+    if (!isGM) return;
+    root.querySelectorAll(".show-tab").forEach(el => {
+      const selected = el.dataset.tab === tab;
+      // In front: framed on three sides and open below; behind: only the line under it
+      el.style.borderColor = selected
+        ? `${SELECTED_BORDER_COLOR} ${TAB_LINE} transparent ${TAB_LINE}`
+        : `transparent transparent ${TAB_LINE} transparent`;
+      el.style.fontWeight = selected ? "bold" : "normal";
+      el.style.opacity = selected ? "1" : "0.65";
+      el.setAttribute("aria-pressed", String(selected));
+    });
+    find(".show-pane-broadcast").style.display = tab === "broadcast" ? "flex" : "none";
+    find(".show-pane-collections").style.display = tab === "collections" ? "flex" : "none";
+  };
+
   // The hint and the buttons follow what is chosen
   const renderState = () => {
     const image = chosenImage();
     let hint;
-    if (!image) hint = t("show.hint_pick");
+    if (tab === "collections") {
+      const player = game.users.get(collector);
+      if (collector === EVERYBODY) hint = t("show.hint_collection_all");
+      else hint = player ? t("show.hint_collection", { name: images.look(player).name }) : t("show.hint_player");
+    } else if (!image) hint = t("show.hint_pick");
     else if (recipients.size) hint = t("show.hint_count", { n: recipients.size });
     else hint = connected().length && !selectable().length ? t("show.hint_all_see") : t("show.hint_recipients");
     find(".show-hint").textContent = hint;
@@ -216,10 +335,13 @@
 
   // Redrawing keeps each column where it was scrolled to
   const render = () => {
-    const scrolled = [".show-list", ".show-recipients"].map(selector => [find(selector), find(selector).scrollTop]);
+    const scrolled = [".show-list", ".show-recipients", ".show-players", ".show-owned"]
+      .map(find).filter(Boolean).map(column => [column, column.scrollTop]);
+    renderTabs();
     renderImages();
     renderRecipients();
     renderStop();
+    if (isGM) renderCollections();
     renderState();
     scrolled.forEach(([column, top]) => { column.scrollTop = top; });
   };
@@ -233,13 +355,17 @@
     images.palette = null;
     dialog.close();
   };
+  root.querySelectorAll(".show-tab").forEach(el => el.addEventListener("click", () => {
+    tab = el.dataset.tab;
+    render();
+  }));
   find(".show-stop").addEventListener("click", () => images.stopAll());
-  find(".show-view").addEventListener("click", () => {
-    const image = chosenImage();
+  const display = (image) => {
     if (!image) return;
     closeWindow();
     images.view(image);
-  });
+  };
+  find(".show-view").addEventListener("click", () => display(chosenImage()));
   find(".show-send").addEventListener("click", async () => {
     const image = chosenImage();
     if (!image || !recipients.size) return;
@@ -273,6 +399,7 @@
       if (image) {
         extra = image;
         chosen = image.src;
+        tab = "broadcast";
         render();
         revealChosen();
       }

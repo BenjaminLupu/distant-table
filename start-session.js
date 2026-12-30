@@ -830,6 +830,9 @@ if (!game._privateMessageSoundHooked) {
 // ids), so that they stay closed after F5, and so that the others know that this user does not
 // see the image any more and can be shown it again. What is still shown and was not closed comes
 // back after F5. A showing ends by itself once no connected user has it on screen any more.
+// The Game Master can also put a handout in a player's collection without showing it (the player
+// is told at once or when they next connect: flags.world.newHandouts, { id, src, title }), and take
+// one back.
 // game.showImages is what show-image.js (the window) calls.
 // ---------------------------------------------------------------------------------------------
 if (!game._showImageHooked) {
@@ -1189,14 +1192,72 @@ if (!game._showImageHooked) {
         }
     });
 
-    game.showImages = { view, show, withdraw, stopAll, canStopAll, isShown, viewers, collection: () => collectionOf(game.user), look, nextZ, palette: null, pending: null };
+    // --- Collections ----------------------------------------------------------------------------
+
+    const newFor = (user) => user.getFlag("world", "newHandouts") ?? [];
+
+    // The Game Master puts a handout in a player's collection, without showing anything
+    const give = ({ userId, src, title }) => queued(async () => {
+        const player = game.users.get(userId);
+        if (collectionOf(player).some(image => image.src === src)) return;
+        await player.setFlag("world", "imageCollection", [...collectionOf(player), { src, title }]);
+        await player.setFlag("world", "newHandouts", [...newFor(player), { id: foundry.utils.randomID(), src, title }]);
+    });
+
+    // The Game Master takes a handout back. The player stops receiving and showing it first, or
+    // their client would put it back in their collection.
+    const takeBack = ({ userId, src }) => queued(async () => {
+        const player = game.users.get(userId);
+        for (const shower of game.users) {
+            const entries = shownBy(shower);
+            const concerned = (entry) => entry.src === src && (shower.id === userId || entry.recipients.includes(userId));
+            if (!entries.some(concerned)) continue;
+            const kept = entries
+                .filter(entry => !(entry.src === src && shower.id === userId))
+                .map(entry => entry.src === src ? { ...entry, recipients: entry.recipients.filter(id => id !== userId) } : entry)
+                .filter(entry => entry.recipients.length);
+            await shower.setFlag("world", "shownImages", kept);
+        }
+        await player.setFlag("world", "imageCollection", collectionOf(player).filter(image => image.src !== src));
+        await player.setFlag("world", "newHandouts", newFor(player).filter(image => image.src !== src));
+    });
+
+    // What the Game Master takes back also closes here, even if this user was looking at it alone
+    let owned = new Set(collectionOf(game.user).map(image => image.src));
+    const followCollection = () => {
+        const now = new Set(collectionOf(game.user).map(image => image.src));
+        for (const src of owned) if (!now.has(src)) closeElement(src);
+        owned = now;
+    };
+
+    // Tells this user about the handouts the Game Master gave them, once
+    const announced = new Set();
+    const announce = () => {
+        const fresh = newFor(game.user).filter(image => !announced.has(image.id));
+        if (!fresh.length) return;
+        for (const { id, title } of fresh) {
+            announced.add(id);
+            ui.notifications.info(t("show.received", { title }));
+        }
+        queued(() => game.user.setFlag("world", "newHandouts", newFor(game.user).filter(image => !announced.has(image.id))));
+    };
+
+    game.showImages = {
+        view, show, withdraw, stopAll, canStopAll, isShown, viewers, give, takeBack, look, nextZ,
+        collection: (userId) => collectionOf(userId ? game.users.get(userId) : game.user),
+        isOnScreen: (src) => elements.has(src),
+        palette: null, pending: null
+    };
 
     Hooks.on("updateUser", (user, changes) => {
+        followCollection();
         refresh();
+        announce();
         if (changes?.flags?.world?.closedShows !== undefined) endClosed();   // somebody closed an image
     });
     refresh();     // what is already shown when this client arrives
     endClosed();   // what was closed by everybody while this client was away
+    announce();    // what the Game Master gave while this user was away
 }
 
 // Registers one Dice So Nice colorset per die size (plus the SWADE wild/joker die), so that
