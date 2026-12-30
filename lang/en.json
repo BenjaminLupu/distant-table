@@ -52,7 +52,7 @@
   "install.done": "{count} macros installed/updated.",
   "install.refresh": "Refresh the Foundry window (F5) to apply the updated session start script.",
 
-  "macro.custom_roll": "Custom roll",
+  "macro.custom_roll": "Roll the dice",
   "macro.give_bennies": "Give Bennies to players",
   "macro.private_message": "Private message",
   "macro.show_image": "Handouts",
@@ -62,7 +62,7 @@
   "palette.hint_wild_die_blocked": "Several dice selected: the Wild Die cannot be added.",
   "palette.pick_a_die": "Pick at least one die before rolling.",
   "palette.roll": "Roll",
-  "palette.title": "Custom roll",
+  "palette.title": "Roll the dice",
   "palette.wild_die_blocked": "The Wild Die is rolled with a single die. Remove dice to enable it.",
 
   "roll.free_fallback": "Roll: {total}",

@@ -51,7 +51,7 @@ user of the world, connected or not:
 
 | Slot | Macro | For |
 |:---:|---|---|
-| 1 | Custom roll (dice palette) | Everybody |
+| 1 | Roll the dice (dice palette) | Everybody |
 | 2 | Spend a Benny | Everybody |
 | 3 | Private message | Everybody |
 | 4 | Handouts | Everybody |
@@ -72,7 +72,7 @@ renamed. It also removes the trait roll macros that an earlier version installed
 
 > The screenshots use the French interface of Foundry; the cards and windows follow the language of each player.
 
-### Custom roll (dice palette)
+### Roll the dice (dice palette)
 
 The one window for every roll: choose how many dice of each size (d4, d6, d8, d10, d12), and
 optionally the **Wild Die** (a d6).

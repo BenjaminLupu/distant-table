@@ -52,7 +52,7 @@
   "install.done": "{count} macros installées/mises à jour.",
   "install.refresh": "Rafraîchis la fenêtre de Foundry (F5) pour appliquer le script de démarrage de session mis à jour.",
 
-  "macro.custom_roll": "Lancer personnalisé",
+  "macro.custom_roll": "Lancer les dés",
   "macro.give_bennies": "Distribuer des jetons",
   "macro.private_message": "Message privé",
   "macro.show_image": "Aides de jeu",
@@ -62,7 +62,7 @@
   "palette.hint_wild_die_blocked": "Plusieurs dés sélectionnés : le dé Joker ne peut pas être ajouté.",
   "palette.pick_a_die": "Choisis au moins un dé avant de lancer.",
   "palette.roll": "Lancer",
-  "palette.title": "Lancer personnalisé",
+  "palette.title": "Lancer les dés",
   "palette.wild_die_blocked": "Le dé Joker se lance avec un seul dé. Retire des dés pour l'activer.",
 
   "roll.free_fallback": "Jet : {total}",

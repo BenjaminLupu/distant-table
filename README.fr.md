@@ -52,7 +52,7 @@ les utilisateurs du monde, connectés ou non :
 
 | Emplacement | Macro | Pour |
 |:---:|---|---|
-| 1 | Lancer personnalisé (palette de dés) | Tout le monde |
+| 1 | Lancer les dés (palette de dés) | Tout le monde |
 | 2 | Dépenser un jeton | Tout le monde |
 | 3 | Message privé | Tout le monde |
 | 4 | Aides de jeu | Tout le monde |
@@ -73,7 +73,7 @@ Rafraîchis la page (F5) après chaque installation.
 
 > Les captures d'écran montrent l'interface en français ; les cartes et les fenêtres suivent la langue de chaque joueur.
 
-### Lancer personnalisé (palette de dés)
+### Lancer les dés (palette de dés)
 
 La fenêtre unique pour tous les jets : choisis combien de dés de chaque taille (d4, d6, d8, d10, d12), et
 éventuellement le **dé Joker** (un d6).
