@@ -138,7 +138,8 @@ A playing card, a letter, a portrait, a map: something to show to the table, and
 to each other. Nothing is written in the chat.
 
 **Getting ready.** The installer creates a **Handouts** journal, seen by the GM only. Add one *image* page per
-handout: the name of the page is its title. You can rename the journal. An image with a transparent background
+handout: the name of the page is its title, and the order of the pages is the order in the window, for the GM as for
+the players. You can rename the journal. An image with a transparent background
 (a cut-out card) stays cut out on screen.
 
 **Broadcast.** Open the window, pick a handout, then:

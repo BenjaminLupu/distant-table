@@ -225,6 +225,8 @@ Un joueur ne peut écrire que sur lui-même, le MJ sur tout le monde. De là vie
   difficile quand elle est détourée.
 - **Double-clic.** Il est suivi à la main, car le premier clic redessine la colonne. Dans *Distribuer*, un clic
   simple attend 0,4 s avant de changer la collection.
+- **Ordre.** Celui des pages du journal, pour tout le monde. Un joueur ne peut pas ouvrir le journal, mais son
+  client le reçoit : la fenêtre y lit le rang des pages. Une image qui n'y est plus passe à la fin.
 - **Noms.** Un joueur est désigné par son nom de joueur ; un MJ par le nom de son personnage, s'il en a un.
 
 ## Choix de conception

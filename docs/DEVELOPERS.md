@@ -214,6 +214,8 @@ A player can only write on themselves, the GM on everybody. Several rules come f
   image, which is hard when the image is cut out.
 - **Double click.** It is followed by hand, since the first click redraws the column. In *Hand out*, a single
   click waits 0.4 s before changing the collection.
+- **Order.** The order of the journal pages, for everybody. A player cannot open the journal, but their client
+  receives it: the window reads the rank of the pages there. An image that is not in it any more goes last.
 - **Names.** A player goes by their own name; a GM by the name of their character, if they have one.
 
 ## Design choices

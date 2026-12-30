@@ -65,12 +65,21 @@
   let lastClick = { src: null, time: 0 };   // Broadcast
   const waiting = new Map();                // Hand out: player and image -> the change to come
 
-  // The images that can be picked: the journal pages (GM), or the collection (player)
+  // The images that can be picked: the journal pages (GM), or the collection (player), both in the
+  // order of the journal
   const libraryImages = () => library.pages.filter(page => page.type === "image" && page.src)
     .sort((a, b) => a.sort - b.sort)
     .map(page => ({ src: page.src, title: page.name }));
+  // A player cannot open the journal, but their client receives it: its order is read from there.
+  // What is not in the journal any more goes last, in the order it was received.
+  const inJournalOrder = (list) => {
+    const journal = game.journal.find(entry => entry.getFlag("world", "imageLibrary"));
+    const ranks = new Map(journal?.pages.map(page => [page.src, page.sort]));
+    const rank = (image) => ranks.get(image.src) ?? Number.MAX_SAFE_INTEGER;
+    return [...list].sort((a, b) => rank(a) - rank(b));
+  };
   const available = () => {
-    const list = isGM ? libraryImages() : images.collection();
+    const list = isGM ? libraryImages() : inJournalOrder(images.collection());
     // A player cannot show any more what was taken back from them (it left their screen)
     const added = extra && (isGM || images.isOnScreen(extra.src)) && !list.some(image => image.src === extra.src);
     return added ? [extra, ...list] : list;

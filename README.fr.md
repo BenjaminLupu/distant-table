@@ -141,7 +141,8 @@ Une carte à jouer, une lettre, un portrait, un plan : de quoi montrer quelque c
 joueurs de se le montrer entre eux. Rien n'est écrit dans le tchat.
 
 **Préparer.** L'installeur crée un journal **Aides de jeu**, visible du MJ seulement. Ajoute-y une page de type
-*image* par aide de jeu : le nom de la page est son titre. Tu peux renommer le journal. Une image au fond
+*image* par aide de jeu : le nom de la page est son titre, et l'ordre des pages est celui de la fenêtre, pour le MJ comme pour les
+joueurs. Tu peux renommer le journal. Une image au fond
 transparent (une carte détourée) reste détourée à l'écran.
 
 **Diffuser.** Ouvre la fenêtre, choisis une aide de jeu, puis :
