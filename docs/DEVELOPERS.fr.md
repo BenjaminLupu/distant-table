@@ -83,6 +83,10 @@ ou non (un MJ peut modifier n'importe quel utilisateur). Deux détails viennent 
 - **Les sons** sont embarqués en base64 et écrits de la même façon dans `worlds/<monde>/macro-sounds/` (liste
   dans `SOUNDS` de `build.py`). Un fichier existant est réutilisé, jamais remplacé.
 
+Les macros sont rangées dans le dossier de macros **Distant Table** (le nom de la collection), retrouvé par son
+drapeau `world.distantTable` : on peut le renommer. Une macro déjà rangée ailleurs y reste. Le désinstalleur ne
+supprime le dossier que s'il est vide.
+
 Enfin, il crée le **journal des aides de jeu** si aucun journal ne porte le drapeau `world.imageLibrary`
 (propriété par défaut *Aucune*). Un journal qui porte déjà le nom par défaut est adopté. Le désinstalleur ne le
 supprime jamais : il contient le travail du meneur de jeu.

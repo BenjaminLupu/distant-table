@@ -49,7 +49,7 @@
   "give.pick_one": "Select at least one character.",
   "give.title": "Give Bennies to players",
 
-  "install.done": "{count} macros installed/updated.",
+  "install.done": "Distant Table: {count} macros installed/updated.",
   "install.refresh": "Refresh the Foundry window (F5) to apply the updated session start script.",
 
   "macro.custom_roll": "Roll the dice",
@@ -113,10 +113,10 @@
   "uninstall.gm_slots": "remove slot {range} from the hotbar of the Game Masters only;",
   "uninstall.intro": "This will, for ALL players in the world (connected or not):",
   "uninstall.irreversible": "This cannot be undone. Continue?",
-  "uninstall.macros": "delete the macros installed by install-macros.js.",
+  "uninstall.macros": "delete the macros installed by install-macros.js, and their Distant Table folder if it is empty.",
   "uninstall.refresh": "Refresh the Foundry window (F5) for the removal of start-session to take effect.",
   "uninstall.slots": "remove slots {range} (and the old 11-15 if they are still around) from their hotbar (the rest of their hotbar is left alone);",
-  "uninstall.title": "Cleanup",
+  "uninstall.title": "Distant Table: cleanup",
 
   "whisper.author_not_found": "Author not found.",
   "whisper.header": "✉️ Private message",

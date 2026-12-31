@@ -8,7 +8,8 @@
      that only the Game Masters get (__GM_SLOT_RANGE__) are only removed from the GMs
    - Deletes the __MACRO_COUNT__ macros installed by install-macros.js (start-session has
      no hotbar slot to remove — only its Macro document gets deleted), and the
-     ones that earlier versions installed (see OBSOLETE_MACRO_KEYS below)
+     ones that earlier versions installed (see OBSOLETE_MACRO_KEYS below), then their
+     "Distant Table" folder if nothing else is left in it
    - Also does a final one-time cleanup of the old simple-roll-* macros
      (slots 11-15), which were replaced by the custom-roll palette and are no
      longer reinstalled by install-macros.js at all (see LEGACY_* below)
@@ -91,6 +92,12 @@ const LEGACY_SLOTS = [11, 12, 13, 14, 15];
     if (!macro) continue;
     await macro.delete();
     deletedMacroCount++;
+  }
+
+  // Their folder, unless the user put something else in it
+  for (const folder of game.folders.filter(f => f.type === "Macro" && f.getFlag("world", "distantTable"))) {
+    const used = game.macros.some(m => m.folder?.id === folder.id) || game.folders.some(f => f.folder?.id === folder.id);
+    if (!used) await folder.delete();
   }
 
   ui.hotbar.render(true);

@@ -1,8 +1,8 @@
-# Macros Savage Worlds pour Foundry VTT
+# Distant Table : macros Savage Worlds pour Foundry VTT
 
 *[English version](README.md)*
 
-Un ensemble de macros pour jouer à **Savage Worlds (SWADE)** sur **Foundry VTT** : une palette de dés
+**Distant Table** est un ensemble de macros pour jouer à **Savage Worlds (SWADE)** sur **Foundry VTT** : une palette de dés
 pour les jets de trait et tous les autres, messages privés entre joueurs, jetons et aides de jeu. Les jets et les jetons s'affichent sous forme de cartes
 « parchemin » dans le tchat, dans la langue de chaque joueur (français ou anglais).
 
@@ -47,7 +47,8 @@ probablement pas ce qu'il te faut.
 3. Configure **Macro Runner** pour qu'il lance la macro `start-session` au démarrage (réglages de Macro
    Runner, *Global Startup Macros*). Le nom doit être exactement `start-session`.
 
-L'installeur crée les macros, leur donne leurs icônes et les place dans la barre de raccourcis de **tous**
+L'installeur crée les macros, les range dans un dossier **Distant Table** du répertoire des macros, leur donne
+leurs icônes et les place dans la barre de raccourcis de **tous**
 les utilisateurs du monde, connectés ou non :
 
 | Emplacement | Macro | Pour |

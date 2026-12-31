@@ -45,7 +45,9 @@
    Icons: the SVG file given for each macro in the MACROS table, none for
    start-session.
 
-   The installer also creates the handout journal (the images to show), if there is none.
+   The installer also creates the handout journal (the images to show), if there is none, and
+   groups the macros in a "Distant Table" folder of the Macro Directory (Distant Table is the name
+   of this collection of macros).
 
    Macro (hotbar) icon assignment technique: see Tests/test-svg-icon.js. A
    Foundry document's "img" field requires a file path with a valid extension
@@ -130,6 +132,17 @@ __OBSOLETE_MACRO_KEYS__
     }
   }
 
+  // Our macros are grouped in this folder of the Macro Directory. It is found by its flag, so it
+  // can be renamed; a folder that already has the name is adopted.
+  const FOLDER_NAME = "Distant Table";
+  const macroFolders = game.folders.filter(f => f.type === "Macro");
+  let folder = macroFolders.find(f => f.getFlag("world", "distantTable"));
+  if (!folder) {
+    folder = macroFolders.find(f => f.name === FOLDER_NAME);
+    if (folder) await folder.setFlag("world", "distantTable", true);
+    else folder = await Folder.create({ name: FOLDER_NAME, type: "Macro", flags: { world: { distantTable: true } } });
+  }
+
   // Dedicated folder inside the world's data, created if it doesn't already exist
   const targetDir = `worlds/${game.world.id}/macro-icons`;
   try {
@@ -176,9 +189,10 @@ __SOUNDS__
     // name, freely customizable and therefore not a reliable lookup key).
     let macro = game.macros.find(m => m.getFlag("world", "macroKey") === macroKey);
     if (macro) {
-      await macro.update({ command, ownership });
+      // A macro the user has filed in another folder stays there
+      await macro.update({ command, ownership, ...(macro.folder ? {} : { folder: folder.id }) });
     } else {
-      macro = await Macro.create({ name, type: "script", command, ownership, flags: { world: { macroKey } } });
+      macro = await Macro.create({ name, type: "script", command, ownership, folder: folder.id, flags: { world: { macroKey } } });
     }
 
     // Icon: some macros (e.g. start-session) don't have one.

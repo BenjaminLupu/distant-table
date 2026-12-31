@@ -1,8 +1,8 @@
-# Savage Worlds macros for Foundry VTT
+# Distant Table: Savage Worlds macros for Foundry VTT
 
 *[Version française](README.fr.md)*
 
-A set of macros for playing **Savage Worlds (SWADE)** on **Foundry VTT**: a dice palette for trait
+**Distant Table** is a set of macros for playing **Savage Worlds (SWADE)** on **Foundry VTT**: a dice palette for trait
 rolls and any other roll, private messages between players, Bennies and handouts. Rolls and Bennies are shown as parchment
 cards in the chat, in the language of each player (English or French).
 
@@ -46,7 +46,8 @@ not what you are looking for.
 3. Set up **Macro Runner** so that it runs the `start-session` macro at startup (Macro Runner
    settings, *Global Startup Macros*). The name must be exactly `start-session`.
 
-The installer creates the macros, gives them their icons, and puts them in the hotbar of **every**
+The installer creates the macros, groups them in a **Distant Table** folder of the Macro Directory, gives them
+their icons, and puts them in the hotbar of **every**
 user of the world, connected or not:
 
 | Slot | Macro | For |

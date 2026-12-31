@@ -78,6 +78,10 @@ modify any user). Two details come from constraints of Foundry:
 - **Sounds** are embedded in base64 and written the same way in `worlds/<world>/macro-sounds/` (list in
   `SOUNDS` of `build.py`). An existing file is reused, never replaced.
 
+The macros are filed in the **Distant Table** macro folder (the name of the collection), found by its flag
+`world.distantTable`: it can be renamed. A macro already filed elsewhere stays there. The uninstaller only
+deletes the folder if it is empty.
+
 Last, it creates the **handout journal** if no journal has the flag `world.imageLibrary` (default ownership
 *None*). A journal that already has the default name is adopted. The uninstaller never deletes it: it holds the
 work of the Game Master.
