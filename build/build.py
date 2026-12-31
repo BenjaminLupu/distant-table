@@ -64,7 +64,7 @@ MACROS = [
     {"key": "macro-show-image", "name": ("macro.show_image", {}), "slot": 4, "source": "show-image.js", "icon": "game-aid.svg", "refresh": False},
     {"key": "macro-give-bennies-to-players", "name": ("macro.give_bennies", {}), "slot": 5, "source": "give-bennies-to-players.js", "icon": "gives-bennies-to-players.svg", "refresh": False, "gm_only": True},
     {"key": "macro-session-start", "name": "start-session", "slot": None, "source": "start-session.js", "icon": None, "refresh": True},
-    {"key": "macro-update", "name": ("macro.update", {}), "slot": None, "source": "update-macros.js", "icon": None, "refresh": False, "gm_only": True},
+    {"key": "macro-update", "name": "distant-table-updater", "slot": None, "source": "update-macros.js", "icon": None, "refresh": False, "gm_only": True},
 ]
 
 # Macros that earlier versions installed and that no longer exist (their flags.world.macroKey):

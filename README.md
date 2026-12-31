@@ -58,7 +58,7 @@ user of the world, connected or not:
 | 4 | Handouts | Everybody |
 | 5 | Give Bennies to players | Game Master only |
 | | `start-session` (no slot) | Runs at startup |
-| | Update Distant Table (no slot) | Game Master only |
+| | `distant-table-updater` (no slot) | Game Master only |
 
 <p align="center"><img src="screenshots/foundry-hotbar.png" alt="The hotbar after the installation: the dice palette, Spend a Benny, Private message, Handouts and, for the GM, Give Bennies." width="520"></p>
 
@@ -68,7 +68,7 @@ renamed. It also removes the trait roll macros that an earlier version installed
 
 ### Updating
 
-Once the macros are installed, no more copy and paste: the **Update Distant Table** macro, in the Distant Table
+Once the macros are installed, no more copy and paste: the `distant-table-updater` macro, in the Distant Table
 folder (Game Master only), downloads the latest `install-macros.js` of this repository and runs it. If that
 version is already installed, it says so and offers to install it again. After a change on GitHub, it may take a
 few minutes before the macro sees it.

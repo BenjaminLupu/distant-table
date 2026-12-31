@@ -59,7 +59,7 @@ les utilisateurs du monde, connectés ou non :
 | 4 | Aides de jeu | Tout le monde |
 | 5 | Distribuer des jetons | Meneur de jeu seulement |
 | | `start-session` (sans emplacement) | Lancée au démarrage |
-| | Mettre à jour Distant Table (sans emplacement) | Meneur de jeu seulement |
+| | `distant-table-updater` (sans emplacement) | Meneur de jeu seulement |
 
 <p align="center"><img src="screenshots/foundry-hotbar.png" alt="La barre de raccourcis après l'installation : la palette de dés, Dépenser un jeton, Message privé, Aides de jeu et, pour le MJ, Distribuer des jetons." width="520"></p>
 
@@ -69,7 +69,7 @@ Rafraîchis la page (F5) après chaque installation.
 
 ### Mettre à jour
 
-Une fois les macros installées, plus besoin de copier-coller : la macro **Mettre à jour Distant Table**, dans le
+Une fois les macros installées, plus besoin de copier-coller : la macro `distant-table-updater`, dans le
 dossier Distant Table (meneur de jeu seulement), télécharge le dernier `install-macros.js` de ce dépôt et
 l'exécute. Si cette version est déjà installée, elle le dit et propose de la réinstaller. Après un changement sur
 GitHub, quelques minutes peuvent passer avant qu'elle le voie.
