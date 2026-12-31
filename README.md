@@ -58,12 +58,23 @@ user of the world, connected or not:
 | 4 | Handouts | Everybody |
 | 5 | Give Bennies to players | Game Master only |
 | | `start-session` (no slot) | Runs at startup |
+| | Update Distant Table (no slot) | Game Master only |
 
 <p align="center"><img src="screenshots/foundry-hotbar.png" alt="The hotbar after the installation: the dice palette, Spend a Benny, Private message, Handouts and, for the GM, Give Bennies." width="520"></p>
 
 You can run `install-macros.js` again at any time to update the macros: it never renames a macro you
 renamed. It also removes the trait roll macros that an earlier version installed. To remove everything, execute [`uninstall-macros.js`](uninstall-macros.js). Refresh the page
 (F5) after each installation.
+
+### Updating
+
+Once the macros are installed, no more copy and paste: the **Update Distant Table** macro, in the Distant Table
+folder (Game Master only), downloads the latest `install-macros.js` of this repository and runs it. If that
+version is already installed, it says so and offers to install it again. After a change on GitHub, it may take a
+few minutes before the macro sees it.
+
+It runs with the rights of the Game Master whatever the `main` branch of the repository contains. If you make
+your own copy of the repository, change the address at the top of [`update-macros.js`](update-macros.js).
 
 > **Tip.** The SWADE system posts its own chat message when a Benny is spent or given. To avoid a
 > duplicate of the cards below, turn off the SWADE world setting that notifies Bennies in the chat
@@ -208,7 +219,7 @@ How it all works, and the choices behind it: see the **[developer guide](docs/DE
 
 | Folder or file | What it is |
 |---|---|
-| `custom-roll.js`, `private-message.js`, `spend-benny.js`, `show-image.js` (handouts), `give-bennies-to-players.js`, `start-session.js` | The macro sources |
+| `custom-roll.js`, `private-message.js`, `spend-benny.js`, `show-image.js` (handouts), `give-bennies-to-players.js`, `start-session.js`, `update-macros.js` (update) | The macro sources |
 | `build/build.py` | The build: the table of macros (slot, icon, GM only), the installer and uninstaller |
 | `lang/` | The translations, one JSON file per language |
 | `icons/`, `sounds/` | The icons (SVG) and the sounds, embedded in the installer |

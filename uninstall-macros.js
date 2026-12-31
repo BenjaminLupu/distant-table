@@ -1,4 +1,4 @@
-/* Generated on 31/12/2026 10:55:59
+/* Generated on 31/12/2026 16:52:43
    GENERATED FILE: do not edit. Edit build/uninstall-macros.template.js (or the MACROS
    table in build/build.py), then run: python build/build.py
 
@@ -6,7 +6,7 @@
    - Removes hotbar slots 1-4 from EVERY user in the world (whether currently
      connected or not), without touching the rest of their personal hotbar; the slots
      that only the Game Masters get (5) are only removed from the GMs
-   - Deletes the 6 macros installed by install-macros.js (start-session has
+   - Deletes the 7 macros installed by install-macros.js (start-session has
      no hotbar slot to remove — only its Macro document gets deleted), and the
      ones that earlier versions installed (see OBSOLETE_MACRO_KEYS below), then their
      "Distant Table" folder if nothing else is left in it
@@ -51,7 +51,7 @@ const t = (key, vars = {}) => {
 // (generated from the MACROS table in build/build.py, same source as install-macros.js)
 const INSTALLED_MACRO_KEYS = [
   "custom-roll", "macro-spend-benny", "macro-private-message", "macro-show-image",
-  "macro-give-bennies-to-players", "macro-session-start"
+  "macro-give-bennies-to-players", "macro-session-start", "macro-update"
 ];
 
 // Macros that earlier versions installed and that no longer exist (generated, same source)

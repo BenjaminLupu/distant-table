@@ -57,6 +57,7 @@
   "macro.private_message": "Message privé",
   "macro.show_image": "Aides de jeu",
   "macro.spend_benny": "Dépenser un jeton",
+  "macro.update": "Mettre à jour Distant Table",
 
   "palette.hint_wild_die_active": "Dé Joker actif : un seul dé peut être sélectionné.",
   "palette.hint_wild_die_blocked": "Plusieurs dés sélectionnés : le dé Joker ne peut pas être ajouté.",
@@ -117,6 +118,12 @@
   "uninstall.refresh": "Rafraîchis la fenêtre de Foundry (F5) pour que la suppression de start-session prenne effet.",
   "uninstall.slots": "retirer les emplacements {range} (et les anciens 11-15 s'ils traînent encore) de leur barre de raccourcis (le reste de leur barre n'est pas touché) ;",
   "uninstall.title": "Distant Table : nettoyage",
+
+  "update.download_failed": "Distant Table : la mise à jour n'a pas pu être téléchargée.",
+  "update.gm_only": "Seul le meneur de jeu peut mettre à jour les macros.",
+  "update.reinstall": "Réinstaller quand même ?",
+  "update.title": "Distant Table : mise à jour",
+  "update.up_to_date": "Distant Table est déjà à jour (version du {version}).",
 
   "whisper.author_not_found": "Auteur introuvable.",
   "whisper.header": "✉️ Message privé",

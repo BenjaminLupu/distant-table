@@ -40,14 +40,16 @@
 
    Hotbar slots: custom-roll in 1, spend-benny in 2, private-message in 3,
    give-bennies-to-players in 5 (Game Masters only: the players do not even
-   see that macro), show-image in 4, start-session with no slot.
+   see that macro), show-image in 4, start-session and update-macros with no slot.
 
    Icons: the SVG file given for each macro in the MACROS table, none for
-   start-session.
+   start-session and update-macros.
 
    The installer also creates the handout journal (the images to show), if there is none, and
    groups the macros in a "Distant Table" folder of the Macro Directory (Distant Table is the name
-   of this collection of macros).
+   of this collection of macros). When everything is installed, it records on that folder its
+   version (its generation date) and its macros: update-macros (Game Masters only), which
+   downloads this file from GitHub and runs it, reads them to know whether it is up to date.
 
    Macro (hotbar) icon assignment technique: see Tests/test-svg-icon.js. A
    Foundry document's "img" field requires a file path with a valid extension
@@ -105,7 +107,8 @@ __OBSOLETE_MACRO_KEYS__
   const macroKeyOf = macro => macro.getFlag("world", "macroKey");
   const obsoleteMacros = game.macros.filter(m => OBSOLETE_MACRO_KEYS.includes(macroKeyOf(m)));
   const obsoleteIds = new Set(obsoleteMacros.map(m => m.id));
-  const currentKeys = MACROS.map(({ macroKey }) => macroKey);
+  // Only the macros that have a slot: one without a slot stays where a user has dragged it
+  const currentKeys = MACROS.filter(({ slot }) => slot != null).map(({ macroKey }) => macroKey);
   const currentIds = new Set(game.macros.filter(m => currentKeys.includes(macroKeyOf(m))).map(m => m.id));
   for (const user of game.users) {
     const kept = Object.fromEntries(Object.entries(user.hotbar).filter(([slot, id]) =>
@@ -142,6 +145,11 @@ __OBSOLETE_MACRO_KEYS__
     if (folder) await folder.setFlag("world", "distantTable", true);
     else folder = await Folder.create({ name: FOLDER_NAME, type: "Macro", flags: { world: { distantTable: true } } });
   }
+  // The version installed, read by update-macros.js. It is only written back at the end, so that an
+  // installation that failed is done again.
+  const VERSION = "__GENERATED_AT__";
+  await folder.unsetFlag("world", "installed");
+  let complete = true;
 
   // Dedicated folder inside the world's data, created if it doesn't already exist
   const targetDir = `worlds/${game.world.id}/macro-icons`;
@@ -171,7 +179,10 @@ __SOUNDS__
       if ([...existingSounds].some(path => path.endsWith(`/${name}`))) continue;
       const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0));
       const response = await FilePickerImpl.upload("data", soundsDir, new File([bytes], name, { type: "audio/mpeg" }), {});
-      if (!response?.path) console.warn(`Custom | Failed to upload the sound "${name}" (insufficient permissions?).`);
+      if (!response?.path) {
+        complete = false;
+        console.warn(`Custom | Failed to upload the sound "${name}" (insufficient permissions?).`);
+      }
     }
   }
 
@@ -205,7 +216,10 @@ __SOUNDS__
         const file = new File([icon], fileName, { type: "image/svg+xml" });
         const response = await FilePickerImpl.upload("data", targetDir, file, {});
         iconPath = response?.path;
-        if (!iconPath) console.warn(`Custom | Failed to upload the icon for "${name}" (insufficient permissions?).`);
+        if (!iconPath) {
+          complete = false;
+          console.warn(`Custom | Failed to upload the icon for "${name}" (insufficient permissions?).`);
+        }
       }
 
       if (iconPath) await macro.update({ img: iconPath });
@@ -226,6 +240,10 @@ __SOUNDS__
     if (requiresRefresh) needsRefresh = true;
 
     console.log(`Custom | Macro "${name}" (${macroKey}) installed${slot != null ? ` in slot ${slot} for ${game.users.size} user(s)` : ""}`);
+  }
+
+  if (complete) {
+    await folder.setFlag("world", "installed", { version: VERSION, macroKeys: MACROS.map(({ macroKey }) => macroKey) });
   }
 
   ui.hotbar.render(true);

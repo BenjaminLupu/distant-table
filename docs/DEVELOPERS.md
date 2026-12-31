@@ -24,6 +24,7 @@ what the macros do and the intent behind them (little automation, a table that s
 | `show-image.js` | The handout window: broadcast, hand out |
 | `give-bennies-to-players.js` | Game Master only: gives Bennies to characters |
 | `start-session.js` | Runs at startup: draws the cards, wires the buttons, displays the handouts, Dice So Nice colors, sounds |
+| `update-macros.js` | Game Master only: downloads the installer from GitHub and runs it |
 | `install-macros.js`, `uninstall-macros.js` | **Generated**: install and remove everything in one click |
 | `build/` | The build script and the templates of the two generated files |
 | `lang/` | The translations |
@@ -58,15 +59,16 @@ One entry per installed macro (`build/build.py`):
 - `slot`: the hotbar slot, or none.
 - `source`, `icon`, `refresh` (the page must be refreshed after an update), and `gm_only`.
 
-`gm_only` macros get the default ownership *None* (players cannot even see them) and a hotbar slot for the
-Game Masters only. The uninstaller clears such a slot only for the Game Masters, so that it never touches the
+`gm_only` macros get the default ownership *None* (players cannot even see them), and their hotbar slot, if
+they have one, is given to the Game Masters only. The uninstaller clears such a slot only for the Game Masters, so that it never touches the
 hotbars of the players.
 
 ### What the installer does
 
 First, it deletes the macros that earlier versions installed (`OBSOLETE_MACRO_KEYS` in `build.py`) and
-empties their hotbar slots. It also removes our macros from the slots 1 to 9 before assigning them again,
-so that a macro that has moved does not appear twice; anything else a user put there is left alone.
+empties their hotbar slots. It also removes our macros that have a slot from the slots 1 to 9 before assigning
+them again, so that a macro that has moved does not appear twice; anything else a user put there is left alone,
+including our macros without a slot.
 
 Then, for every macro: create or update the Macro document, write its icon as a real `.svg` file with
 `FilePicker.upload`, and assign the hotbar slot to **every** user of the world, connected or not (a GM may
@@ -85,6 +87,18 @@ deletes the folder if it is empty.
 Last, it creates the **handout journal** if no journal has the flag `world.imageLibrary` (default ownership
 *None*). A journal that already has the default name is adopted. The uninstaller never deletes it: it holds the
 work of the Game Master.
+
+### The update
+
+`update-macros.js` downloads `install-macros.js` from the `main` branch (the address is at the top of the file)
+and runs it. The **version** is the generation date written at the top of the file. The installer stores it, with
+the list of its macros, in the flag `world.installed` of the Distant Table folder. It removes that flag when it
+starts and only writes it at the end, if every file was uploaded: a failed installation is therefore done again.
+The update is only "already up to date" if the version is the same **and** every macro of the list exists; it then
+offers to install again.
+
+The versions are compared for equality, not order: if you installed by hand a build that is not pushed yet, the
+update brings back the version of GitHub.
 
 ### Checks
 

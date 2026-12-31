@@ -57,6 +57,7 @@
   "macro.private_message": "Private message",
   "macro.show_image": "Handouts",
   "macro.spend_benny": "Spend a Benny",
+  "macro.update": "Update Distant Table",
 
   "palette.hint_wild_die_active": "Wild Die active: only one die can be selected.",
   "palette.hint_wild_die_blocked": "Several dice selected: the Wild Die cannot be added.",
@@ -117,6 +118,12 @@
   "uninstall.refresh": "Refresh the Foundry window (F5) for the removal of start-session to take effect.",
   "uninstall.slots": "remove slots {range} (and the old 11-15 if they are still around) from their hotbar (the rest of their hotbar is left alone);",
   "uninstall.title": "Distant Table: cleanup",
+
+  "update.download_failed": "Distant Table: the update could not be downloaded.",
+  "update.gm_only": "Only the Game Master can update the macros.",
+  "update.reinstall": "Install it again anyway?",
+  "update.title": "Distant Table: update",
+  "update.up_to_date": "Distant Table is already up to date (version of {version}).",
 
   "whisper.author_not_found": "Author not found.",
   "whisper.header": "✉️ Private message",

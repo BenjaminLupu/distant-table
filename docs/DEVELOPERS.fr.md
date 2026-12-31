@@ -25,6 +25,7 @@ d'automatisation, une table qui reste active).
 | `show-image.js` | La fenêtre des aides de jeu : diffuser, distribuer |
 | `give-bennies-to-players.js` | Meneur de jeu seulement : donne des jetons à des personnages |
 | `start-session.js` | Lancée au démarrage : dessine les cartes, branche les boutons, affiche les aides de jeu, couleurs Dice So Nice, sons |
+| `update-macros.js` | Meneur de jeu seulement : télécharge l'installeur depuis GitHub et l'exécute |
 | `install-macros.js`, `uninstall-macros.js` | **Générés** : installent et retirent tout en un clic |
 | `build/` | Le script de build et les modèles des deux fichiers générés |
 | `lang/` | Les traductions |
@@ -62,15 +63,15 @@ Une entrée par macro installée (`build/build.py`) :
 - `source`, `icon`, `refresh` (il faut rafraîchir la page après une mise à jour) et `gm_only`.
 
 Les macros `gm_only` reçoivent la propriété par défaut *Aucune* (les joueurs ne peuvent même pas les voir) et
-un emplacement de barre pour les meneurs de jeu seulement. Le désinstalleur ne vide un tel emplacement que
+leur emplacement de barre, s'ils en ont un, n'est donné qu'aux meneurs de jeu. Le désinstalleur ne vide un tel emplacement que
 chez les meneurs de jeu, pour ne jamais toucher aux barres des joueurs.
 
 ### Ce que fait l'installeur
 
 D'abord, il supprime les macros installées par les versions précédentes (`OBSOLETE_MACRO_KEYS` de
-`build.py`) et vide leurs emplacements. Il retire aussi nos macros des emplacements 1 à 9 avant de les
-réattribuer, pour qu'une macro déplacée n'apparaisse pas deux fois ; tout ce qu'un utilisateur y a mis
-d'autre est conservé.
+`build.py`) et vide leurs emplacements. Il retire aussi nos macros qui ont un emplacement des cases 1 à 9 avant
+de les réattribuer, pour qu'une macro déplacée n'apparaisse pas deux fois ; tout ce qu'un utilisateur y a mis
+d'autre est conservé, dont nos macros sans emplacement.
 
 Ensuite, pour chaque macro : créer ou mettre à jour le document Macro, écrire son icône dans un vrai fichier `.svg`
 avec `FilePicker.upload`, et attribuer l'emplacement de barre à **tous** les utilisateurs du monde, connectés
@@ -90,6 +91,18 @@ supprime le dossier que s'il est vide.
 Enfin, il crée le **journal des aides de jeu** si aucun journal ne porte le drapeau `world.imageLibrary`
 (propriété par défaut *Aucune*). Un journal qui porte déjà le nom par défaut est adopté. Le désinstalleur ne le
 supprime jamais : il contient le travail du meneur de jeu.
+
+### La mise à jour
+
+`update-macros.js` télécharge `install-macros.js` de la branche `main` (l'adresse est en tête du fichier) et
+l'exécute. La **version** est la date de génération écrite en tête du fichier. L'installeur la range, avec la liste
+de ses macros, dans le drapeau `world.installed` du dossier Distant Table. Il efface ce drapeau au début et ne
+l'écrit qu'à la fin, si tous les fichiers ont été envoyés : une installation ratée est donc refaite. La mise à jour
+n'est « déjà à jour » que si la version est la même **et** que toutes les macros de la liste existent ; elle
+propose alors de réinstaller.
+
+La comparaison porte sur l'égalité, pas sur l'ordre : si tu as installé à la main un build pas encore poussé, la
+mise à jour remet la version de GitHub.
 
 ### Vérifications
 

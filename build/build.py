@@ -64,6 +64,7 @@ MACROS = [
     {"key": "macro-show-image", "name": ("macro.show_image", {}), "slot": 4, "source": "show-image.js", "icon": "game-aid.svg", "refresh": False},
     {"key": "macro-give-bennies-to-players", "name": ("macro.give_bennies", {}), "slot": 5, "source": "give-bennies-to-players.js", "icon": "gives-bennies-to-players.svg", "refresh": False, "gm_only": True},
     {"key": "macro-session-start", "name": "start-session", "slot": None, "source": "start-session.js", "icon": None, "refresh": True},
+    {"key": "macro-update", "name": ("macro.update", {}), "slot": None, "source": "update-macros.js", "icon": None, "refresh": False, "gm_only": True},
 ]
 
 # Macros that earlier versions installed and that no longer exist (their flags.world.macroKey):
@@ -331,12 +332,14 @@ def icon_problems():
 # Generation timestamp in the header comment of the generated files: "dd/mm/yyyy hh:mm:ss".
 # render() leaves the placeholder in place; it is only filled in when a file is written.
 TIMESTAMP_PLACEHOLDER = "__GENERATED_AT__"
-TIMESTAMP_RE = re.compile(r"(Generated on )\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2}")
+TIMESTAMP_RE = re.compile(r"Generated on (\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2})")
 
 
 def without_timestamp(text):
-    """A generated file with its timestamp replaced by the placeholder, to compare it with render()."""
-    return TIMESTAMP_RE.sub(r"\g<1>" + TIMESTAMP_PLACEHOLDER, text, count=1)
+    """A generated file with its timestamp replaced by the placeholder, to compare it with render().
+    Every copy of it is replaced: the installer also has it in its code, as its version."""
+    found = TIMESTAMP_RE.search(text)
+    return text.replace(found.group(1), TIMESTAMP_PLACEHOLDER) if found else text
 
 
 def main():

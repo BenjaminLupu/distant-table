@@ -59,12 +59,23 @@ les utilisateurs du monde, connectés ou non :
 | 4 | Aides de jeu | Tout le monde |
 | 5 | Distribuer des jetons | Meneur de jeu seulement |
 | | `start-session` (sans emplacement) | Lancée au démarrage |
+| | Mettre à jour Distant Table (sans emplacement) | Meneur de jeu seulement |
 
 <p align="center"><img src="screenshots/foundry-hotbar.png" alt="La barre de raccourcis après l'installation : la palette de dés, Dépenser un jeton, Message privé, Aides de jeu et, pour le MJ, Distribuer des jetons." width="520"></p>
 
 Tu peux relancer `install-macros.js` à tout moment pour mettre les macros à jour : il ne renomme jamais une
 macro que tu as renommée. Il retire aussi les macros de jet de trait installées par une version précédente. Pour tout retirer, exécute [`uninstall-macros.js`](uninstall-macros.js).
 Rafraîchis la page (F5) après chaque installation.
+
+### Mettre à jour
+
+Une fois les macros installées, plus besoin de copier-coller : la macro **Mettre à jour Distant Table**, dans le
+dossier Distant Table (meneur de jeu seulement), télécharge le dernier `install-macros.js` de ce dépôt et
+l'exécute. Si cette version est déjà installée, elle le dit et propose de la réinstaller. Après un changement sur
+GitHub, quelques minutes peuvent passer avant qu'elle le voie.
+
+Elle exécute avec les droits du meneur de jeu tout ce que contient la branche `main` du dépôt. Si tu fais ta
+propre copie du dépôt, change l'adresse en tête de [`update-macros.js`](update-macros.js).
 
 > **Astuce.** Le système SWADE poste son propre message dans le tchat quand un jeton est dépensé ou donné.
 > Pour éviter un doublon avec les cartes ci-dessous, désactive le réglage de monde SWADE qui notifie les
@@ -211,7 +222,7 @@ Comment tout cela fonctionne, et les choix qui le sous-tendent : voir le **[guid
 
 | Dossier ou fichier | Rôle |
 |---|---|
-| `custom-roll.js`, `private-message.js`, `spend-benny.js`, `show-image.js` (aides de jeu), `give-bennies-to-players.js`, `start-session.js` | Les sources des macros |
+| `custom-roll.js`, `private-message.js`, `spend-benny.js`, `show-image.js` (aides de jeu), `give-bennies-to-players.js`, `start-session.js`, `update-macros.js` (mise à jour) | Les sources des macros |
 | `build/build.py` | Le build : la table des macros (emplacement, icône, MJ seulement), l'installeur et le désinstalleur |
 | `lang/` | Les traductions, un fichier JSON par langue |
 | `icons/`, `sounds/` | Les icônes (SVG) et les sons, embarqués dans l'installeur |
