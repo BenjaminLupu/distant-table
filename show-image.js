@@ -121,6 +121,8 @@
     .sort((a, b) => images.look(a).name.localeCompare(images.look(b).name));
 
   const BUTTON_STYLE = "width:auto;padding:0 24px;";
+  // After the label of a tab: " (x)", how many of its images are being broadcast (see renderTabs)
+  const TAB_COUNT = `<span class="show-tab-count" style="white-space:pre;"></span>`;
   // Tabs rather than buttons: they stand on a line that stops under the one in front. No
   // background is painted, so that this works with a light theme as with a dark one.
   const TAB_LINE = "rgba(127,127,127,0.6)";
@@ -131,9 +133,9 @@
       <div class="show-image" style="width:680px;max-width:85vw;display:flex;flex-direction:column;gap:6px;">
         ${!isGM ? "" : `<div style="display:flex;align-items:flex-end;">
           <span style="flex:none;width:12px;border-bottom:1px solid ${TAB_LINE};"></span>
-          <button type="button" class="show-tab" data-tab="broadcast" style="${TAB_STYLE}">${escape(t("show.tab_broadcast"))}</button>
+          <button type="button" class="show-tab" data-tab="broadcast" style="${TAB_STYLE}">${escape(t("show.tab_broadcast"))}${TAB_COUNT}</button>
           <button type="button" class="show-tab" data-tab="collections" style="${TAB_STYLE}">${escape(t("show.tab_collections"))}</button>
-          <button type="button" class="show-tab" data-tab="npc" style="${TAB_STYLE}">${escape(t("show.tab_npc"))}</button>
+          <button type="button" class="show-tab" data-tab="npc" style="${TAB_STYLE}">${escape(t("show.tab_npc"))}${TAB_COUNT}</button>
           <span style="flex:1;border-bottom:1px solid ${TAB_LINE};"></span>
         </div>`}
         <div class="show-hint" style="min-height:1.3em;padding:0 4px;text-align:center;font-size:0.85rem;font-style:italic;opacity:0.75;"></div>
@@ -425,7 +427,12 @@
   // Which tab is in front
   const renderTabs = () => {
     if (!isGM) return;
+    const shown = images.countShown();
+    const counts = { broadcast: shown.handouts, npc: shown.npcs };
     root.querySelectorAll(".show-tab").forEach(el => {
+      const count = el.querySelector(".show-tab-count");
+      const n = counts[el.dataset.tab];
+      if (count) count.textContent = n ? ` (${n})` : "";
       const selected = el.dataset.tab === tab;
       // In front: framed on three sides and open below; behind: only the line under it
       el.style.borderColor = selected

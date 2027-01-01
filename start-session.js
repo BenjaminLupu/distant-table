@@ -1316,6 +1316,14 @@ if (!game._showImageHooked) {
     const sharedBy = (key) => [...game.users].find(user => user.id !== game.user.id
         && shownBy(user).some(entry => keyOf(entry) === key && inScene(entry))) ?? null;
 
+    // How many images are being broadcast, handouts and NPCs apart (each image counted once)
+    const countShown = () => {
+        const shown = new Map([...game.users].flatMap(user => shownBy(user)).filter(inScene)
+            .map(entry => [keyOf(entry), Boolean(entry.actor)]));
+        const npcs = [...shown.values()].filter(Boolean).length;
+        return { handouts: shown.size - npcs, npcs };
+    };
+
     // The showings that this user closed (this client's own set is ahead of its flag)
     const closedBy = (user) => user.id === game.user.id ? closed : new Set(user.getFlag("world", "closedShows") ?? []);
 
@@ -1416,7 +1424,7 @@ if (!game._showImageHooked) {
 
     game.showImages = {
         view, show, withdraw, stop, canStop, stopAll, canStopAll, isShown, viewers, give, takeBack, look, nextZ,
-        sharedBy, toggleFocus, isFocused: (key) => focusedKey() === key,
+        sharedBy, countShown, toggleFocus, isFocused: (key) => focusedKey() === key,
         collection: (userId) => collectionOf(userId ? game.users.get(userId) : game.user),
         isOnScreen: (key) => elements.has(key),
         keyOf,

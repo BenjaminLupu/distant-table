@@ -206,7 +206,8 @@ pour les aides de jeu. Le portrait et le nom viennent de la fiche de l'acteur : 
 large, avec son nom, de la même hauteur qu'une aide de jeu. Le portrait remplit la carte : il est recadré au
 besoin, en gardant le haut.
 
-La fenêtre du MJ se rouvre sur le dernier onglet utilisé.
+La fenêtre du MJ se rouvre sur le dernier onglet utilisé. Les onglets *Diffuser* et *PNJ* indiquent entre parenthèses
+combien d'images y sont en cours de diffusion.
 
 Un PNJ diffusé appartient à la **scène active** : il quitte l'écran quand tu en actives une autre et revient avec
 elle, tant que tu n'as pas arrêté sa diffusion (**Arrêter toutes les diffusions** arrête aussi ceux des autres

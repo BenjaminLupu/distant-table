@@ -202,7 +202,8 @@ Click an NPC to pick it, or check several, then **Display** or **Broadcast** as 
 name come from the actor: an NPC is shown as a **card**, taller than wide, with their name, as tall as a
 handout. The portrait fills the card: it is cropped if needed, keeping the top.
 
-The window of the GM opens again on the tab used last.
+The window of the GM opens again on the tab used last. The *Broadcast* and *NPCs* tabs show in brackets how many of
+their images are being broadcast.
 
 A broadcast NPC belongs to the **active scene**: it leaves the screen when you activate another one and comes back
 with it, until you stop its broadcast (**Stop all broadcasts** also stops those of the other scenes). It does not
