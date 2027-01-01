@@ -41,8 +41,20 @@ probablement pas ce qu'il te faut.
 
 ## Installation
 
-1. Dans Foundry, en tant que meneur de jeu, crée une macro de type **script** et colle-y le contenu de
-   [`install-macros.js`](install-macros.js). Exécute-la.
+1. Dans Foundry, en tant que meneur de jeu, crée une macro de type **script**, colle-y ce code et exécute-la.
+   Elle télécharge [`install-macros.js`](install-macros.js) depuis ce dépôt et l'exécute ; tu peux la supprimer
+   ensuite.
+
+   ```js
+   const url = "https://raw.githubusercontent.com/BenjaminLupu/distant-table/main/install-macros.js";
+   const response = await fetch(url, { cache: "no-store" });
+   if (!response.ok) return ui.notifications.error(`Download failed: HTTP ${response.status}`);
+   new Function(await response.text())();
+   ```
+
+   Ce code exécute, avec tes droits de meneur de jeu, ce que contient le dépôt au moment où tu le lances. Si tu
+   préfères le lire d'abord, ou si le téléchargement échoue, colle à la place le contenu de
+   [`install-macros.js`](install-macros.js) dans la macro.
 2. Rafraîchis la page (F5).
 3. Configure **Macro Runner** pour qu'il lance la macro `start-session` au démarrage (réglages de Macro
    Runner, *Global Startup Macros*). Le nom doit être exactement `start-session`.

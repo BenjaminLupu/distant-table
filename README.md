@@ -40,8 +40,19 @@ not what you are looking for.
 
 ## Installation
 
-1. In Foundry, as Game Master, create a **script** macro and paste the content of
-   [`install-macros.js`](install-macros.js) in it. Execute it.
+1. In Foundry, as Game Master, create a **script** macro, paste this code in it and execute it. It downloads
+   [`install-macros.js`](install-macros.js) from this repository and runs it; you can delete it afterwards.
+
+   ```js
+   const url = "https://raw.githubusercontent.com/BenjaminLupu/distant-table/main/install-macros.js";
+   const response = await fetch(url, { cache: "no-store" });
+   if (!response.ok) return ui.notifications.error(`Download failed: HTTP ${response.status}`);
+   new Function(await response.text())();
+   ```
+
+   This code runs, with your rights of Game Master, whatever the repository contains when you execute it. If you
+   prefer to read it first, or if the download fails, paste the content of
+   [`install-macros.js`](install-macros.js) in the macro instead.
 2. Refresh the page (F5).
 3. Set up **Macro Runner** so that it runs the `start-session` macro at startup (Macro Runner
    settings, *Global Startup Macros*). The name must be exactly `start-session`.
