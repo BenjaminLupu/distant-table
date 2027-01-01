@@ -226,6 +226,7 @@ Tout est écrit dans les drapeaux des utilisateurs (`flags.world.…`), et chaqu
 | `closedShows` | chacun | les `id` des diffusions qu'il a fermées |
 | `newHandouts` | un joueur | `id`, `src`, `title` : donné par le MJ, pas encore annoncé |
 | `npcList` | le MJ | les identifiants des acteurs de son onglet *PNJ* |
+| `imageFocus` | qui diffuse | `key`, `ids`, `seq` : son dernier choix de mise en avant |
 | `showImagesTab` | le MJ | le dernier onglet utilisé |
 
 Un **PNJ** diffusé ajoute deux champs à `shownImages` : `actor` (l'identifiant de l'acteur) et `scene`. Il ne
@@ -233,6 +234,10 @@ compte que quand cette scène est la scène active (`inScene`), et `updateScene`
 à l'écran est identifié par une **clé** (`keyOf`) : l'acteur pour un PNJ, le chemin de l'image pour une aide de
 jeu. Deux PNJ au même portrait restent ainsi distincts, et retirer une aide de jeu d'une collection ne touche pas
 un PNJ qui a la même image. Un PNJ n'entre pas dans les collections, et seul le MJ a le bouton pour le rediffuser.
+
+Le **focus** suit la même règle : chacun écrit son dernier choix sur lui-même, et le `seq` le plus élevé l'emporte
+(`focusedKey`), d'où un seul focus à la fois. Il ne vaut que tant qu'une des diffusions auxquelles il a été donné
+(`ids`) est encore à l'écran : une image rediffusée plus tard revient sans focus.
 
 Un joueur ne peut écrire que sur lui-même, le MJ sur tout le monde. De là viennent plusieurs règles :
 
@@ -249,6 +254,8 @@ Un joueur ne peut écrire que sur lui-même, le MJ sur tout le monde. De là vie
 - **Un affichage à nous**, et non la fenêtre d'image de Foundry : pas de cadre, donc une image détourée le
   reste, et chacun la déplace et la dimensionne. Elle apparaît à 32 % de la hauteur de l'écran ; la carte d'un PNJ
   (portrait en 5/7, recadré) a la même hauteur, bordure et nom compris.
+- **Une ligne**, calculée par chaque client (`layout`) à partir de ce qu'il a à l'écran, dans l'ordre des diffusions.
+  Rien n'est partagé : une image déplacée ou zoomée (`moved`) sort de la ligne sur cet écran seulement.
 - **Des boutons loupe** et non la molette : la molette ne zoomait pas la scène, mais il fallait viser l'image,
   difficile quand elle est détourée.
 - **Double-clic.** Il est suivi à la main, car le premier clic redessine la colonne. Dans *Distribuer*, un clic

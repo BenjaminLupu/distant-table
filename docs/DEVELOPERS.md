@@ -215,6 +215,7 @@ Everything is written in the flags of the users (`flags.world.…`), and every c
 | `imageCollection` | a player | `src`, `title`: what they keep |
 | `closedShows` | everybody | the `id` of the broadcasts they closed |
 | `npcList` | the GM | the ids of the actors in their *NPCs* tab |
+| `imageFocus` | who broadcasts | `key`, `ids`, `seq`: their last choice of focus |
 | `showImagesTab` | the GM | the tab used last |
 | `newHandouts` | a player | `id`, `src`, `title`: given by the GM, not announced yet |
 
@@ -223,6 +224,10 @@ that scene is the active one (`inScene`), and `updateScene` redraws on the chang
 by a **key** (`keyOf`): the actor for an NPC, the image path for a handout. Two NPCs with the same portrait stay
 distinct, and taking a handout back from a collection leaves an NPC with the same image alone. An NPC does not go
 into the collections, and only the GM has the button to broadcast it again.
+
+The **focus** follows the same rule: everyone writes their last choice on themselves, and the highest `seq` wins
+(`focusedKey`), hence one focus at a time. It only holds while one of the broadcasts it was given to (`ids`) is still
+on screen: an image broadcast again later comes back without it.
 
 A player can only write on themselves, the GM on everybody. Several rules come from that:
 
@@ -238,6 +243,8 @@ A player can only write on themselves, the GM on everybody. Several rules come f
 
 - **A display of our own**, not Foundry's image window: no frame, so a cut-out image stays cut out, and each
   user moves and sizes it. It appears at 32% of the height of the screen; an NPC card (a 5/7 portrait, cropped) has the same height, its border and name included.
+- **One row**, worked out by each client (`layout`) from what it has on screen, in the order of the broadcasts.
+  Nothing is shared: an image that was moved or zoomed (`moved`) leaves the row on that screen only.
 - **Magnifier buttons**, not the mouse wheel: the wheel did not zoom the scene, but it had to be aimed at the
   image, which is hard when the image is cut out.
 - **Double click.** It is followed by hand, since the first click redraws the column. In *Hand out*, a single

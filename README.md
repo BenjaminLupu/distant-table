@@ -168,6 +168,14 @@ of their character for a GM who has one). Each user moves it, enlarges or reduce
 it on their own screen. The buttons appear when the mouse is over it; one of them reopens the window to
 broadcast it to others.
 
+Several images on screen, NPCs included, stand **on one row**, halfway up the screen, in the order they were shown; a
+single one is in the middle. They shrink if the width is not enough. An image that you have moved or resized stays
+where it is.
+
+**Focus.** Under the mouse, the target button gives the focus to a broadcast: it grows and comes to the front, and the
+other broadcast images darken, for everyone who receives it. The GM can do it on any broadcast, a player on their own.
+There is only one at a time; a second click removes the focus.
+
 In the window, a handout being broadcast has a badge, and the users who already see it are greyed out. Clicking
 the badge stops that broadcast (the GM any of them, a player their own). A
 broadcast **ends by itself** when no connected user has it on screen any more. It can also be stopped from the

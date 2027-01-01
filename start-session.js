@@ -824,6 +824,11 @@ if (!game._privateMessageSoundHooked) {
 // closes it on their own screen, and whoever shows it can withdraw it for everybody. Every image
 // first appears at the same height, whatever the size of its file. An NPC is shown as a card, taller
 // than wide, with their name: the card first appears at that same height.
+// The images stand side by side on one row, halfway up the screen (a single one in the middle), and
+// shrink if the row is too wide; one that a user has dragged or zoomed stays where it is on their
+// screen. Whoever may withdraw a showing can also give it the focus: it grows and the other broadcast
+// images darken, for those who receive it. One focus at a time: each user writes their last choice
+// in flags.world.imageFocus ({ key, ids: the showings it was given to, seq }), the highest seq wins.
 // No socket is needed: what a user shows is written in that user's flags (flags.world.shownImages:
 // { id, src, title, recipients, at }), and every client redraws from the flags of all users when one
 // of them changes. A player keeps every image they were shown (flags.world.imageCollection:
@@ -849,7 +854,9 @@ if (!game._showImageHooked) {
     const DEFAULT_HEIGHT = 0.32;  // of the screen height, when a handout appears
     const CARD_RATIO = 5 / 7;     // width / height of the portrait of an NPC card
     const MIN_HEIGHT = 120;       // pixels
-    const elements = new Map();   // key (see keyOf) -> { root, caption, avatar, name, local }; no caption on a card
+    const ROW_GAP = 24;           // pixels between two images of the row
+    const FOCUS_SCALE = 1.25;     // how much the image with the focus grows
+    const elements = new Map();   // key (see keyOf) -> { root, frame, img, caption, ... }; no caption on a card
     const broken = new Set();     // paths that could not be loaded: not tried again on every change
     let topZ = 10000;             // above the windows of Foundry
     let writing = Promise.resolve();
@@ -950,19 +957,93 @@ if (!game._showImageHooked) {
         if (card) img.style.width = `${Math.round(kept * ratio)}px`;   // the portrait is cropped
     };
 
+    // Gives an image this height on screen; a card with its border and its name: the portrait gets the rest
+    const fit = ({ img, frame, actor }, height) => {
+        setHeight(img, height);
+        if (actor) setHeight(img, parseFloat(img.style.height) + height - frame.offsetHeight);
+    };
+
+    // The row: the images that this user has not dragged or zoomed, in the order they were shown
+    const layout = () => {
+        const row = [...elements.values()].filter(element => element.loaded && !element.moved).sort((a, b) => a.at - b.at);
+        if (!row.length) return;
+        const height = window.innerHeight * DEFAULT_HEIGHT;
+        const width = () => row.reduce((sum, element) => sum + element.root.offsetWidth, 0);
+        row.forEach(element => fit(element, height));
+        const room = window.innerWidth * 0.96;
+        const gaps = ROW_GAP * (row.length - 1);
+        if (width() + gaps > room) {
+            const factor = (room - gaps) / width();
+            row.forEach(element => fit(element, height * factor));
+        }
+        // What still does not fit, once at the smallest size, overlaps
+        const gap = row.length > 1 ? Math.min(ROW_GAP, (room - width()) / (row.length - 1)) : 0;
+        let left = (window.innerWidth - width() - gap * (row.length - 1)) / 2;
+        for (const element of row) {
+            place(element.root, left, (window.innerHeight - element.frame.offsetHeight) / 2);
+            left += element.root.offsetWidth + gap;
+        }
+    };
+
     // The top right corner stays in place, so that the buttons stay under the mouse from one click
-    // to the next; the image only moves up if its bottom would leave the screen
-    const zoom = (root, img, factor) => {
-        const before = img.getBoundingClientRect();
-        setHeight(img, before.height * factor);
-        const after = img.getBoundingClientRect();
+    // to the next; the image only moves up if its bottom would leave the screen. It leaves the row.
+    const zoom = (element, factor) => {
+        const { root, img } = element;
+        element.moved = true;
+        const width = root.offsetWidth;
+        setHeight(img, parseFloat(img.style.height) * factor);
         const top = Math.min(root.offsetTop, window.innerHeight - root.offsetHeight);
-        place(root, root.offsetLeft + before.right - after.right, top);
+        place(root, root.offsetLeft + width - root.offsetWidth, top);
+    };
+
+    // The key of the image that has the focus: the last choice made, if what it was given to is still shown
+    const focusedKey = () => {
+        let last = null;
+        for (const user of game.users) {
+            const choice = user.getFlag("world", "imageFocus");
+            if (choice && (!last || choice.seq > last.seq)) last = choice;
+        }
+        if (!last?.key) return null;
+        const stillShown = [...game.users].some(user => shownBy(user)
+            .some(entry => keyOf(entry) === last.key && inScene(entry) && last.ids.includes(entry.id)));
+        return stillShown ? last.key : null;
+    };
+
+    const toggleFocus = (key) => {
+        const remove = focusedKey() === key;
+        const seq = 1 + Math.max(0, ...[...game.users].map(user => user.getFlag("world", "imageFocus")?.seq ?? 0));
+        const ids = [...game.users].flatMap(user => shownBy(user))
+            .filter(entry => keyOf(entry) === key && inScene(entry)).map(entry => entry.id);
+        return queued(() => game.user.setFlag("world", "imageFocus", remove ? { key: null, ids: [], seq } : { key, ids, seq }));
+    };
+
+    // The image with the focus grows, the other broadcast ones darken; one looked at alone is left as it is
+    let inFocus = null;
+    const applyFocus = () => {
+        const key = focusedKey();
+        const target = key ? elements.get(key) : null;
+        const active = target?.broadcast ? target : null;
+        for (const element of elements.values()) {
+            const focused = element === active;
+            element.root.style.transform = focused ? `scale(${FOCUS_SCALE})` : "none";
+            element.root.style.filter = active && !focused && element.broadcast ? "brightness(0.4)" : "none";
+            const button = element.focusButton;
+            const label = focused ? t("show.unfocus") : t("show.focus");
+            button.title = label;
+            button.setAttribute("aria-label", label);
+            button.setAttribute("aria-pressed", String(focused));
+            button.style.boxShadow = focused ? "0 0 0 3px #26c6da" : "2px 2px 6px rgba(0,0,0,0.3)";
+        }
+        if (active && active !== inFocus) active.root.style.zIndex = nextZ();
+        inFocus = active;
     };
 
     const closeElement = (key) => {
-        elements.get(key)?.root.remove();
+        if (!elements.has(key)) return;
+        elements.get(key).root.remove();
         elements.delete(key);
+        layout();
+        applyFocus();
     };
 
     // Closed by the user of this client: the others keep it
@@ -990,11 +1071,10 @@ if (!game._showImageHooked) {
 
     const openImage = ({ src, title, actor }) => {
         const key = keyOf({ src, actor });
-        const offset = (elements.size % 8) * 30;   // several images do not hide each other
 
         const root = document.createElement("div");
         root.className = "swm-shown-image";
-        root.style.cssText = `position:fixed;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:6px;visibility:hidden;user-select:none;touch-action:none;z-index:${nextZ()};`;
+        root.style.cssText = `position:fixed;left:0;top:0;width:max-content;display:flex;flex-direction:column;align-items:center;gap:6px;visibility:hidden;user-select:none;touch-action:none;transition:transform 0.2s ease, filter 0.2s ease;z-index:${nextZ()};`;
 
         const frame = document.createElement("div");
         frame.style.cssText = "position:relative;";
@@ -1018,14 +1098,18 @@ if (!game._showImageHooked) {
         const withdrawButton = toolButton(UNCAST_ICON, t("show.withdraw"), () => stop(key));
         withdrawButton.style.display = "none";
         withdrawButton.dataset.action = "withdraw";
+        const focusButton = toolButton("fa-bullseye", t("show.focus"), () => toggleFocus(key));
+        focusButton.style.display = "none";
+        focusButton.dataset.action = "focus";
         // Only the Game Master broadcasts an NPC: a player would turn it into a handout
         const castButtons = actor && !game.user.isGM ? []
             : [toolButton(CAST_ICON, t("show.button"), () => openPalette({ src, title, actor }))];
         tools.append(
             withdrawButton,
+            focusButton,
             ...castButtons,
-            toolButton("fa-magnifying-glass-minus", t("show.zoom_out"), () => zoom(root, img, 1 / ZOOM_STEP)),
-            toolButton("fa-magnifying-glass-plus", t("show.zoom_in"), () => zoom(root, img, ZOOM_STEP)),
+            toolButton("fa-magnifying-glass-minus", t("show.zoom_out"), () => zoom(element, 1 / ZOOM_STEP)),
+            toolButton("fa-magnifying-glass-plus", t("show.zoom_in"), () => zoom(element, ZOOM_STEP)),
             toolButton("fa-xmark", t("show.close"), () => closeByUser(key))
         );
 
@@ -1050,7 +1134,10 @@ if (!game._showImageHooked) {
             root.append(frame, caption);
         }
 
-        root.addEventListener("pointerenter", () => { tools.style.visibility = "visible"; });
+        root.addEventListener("pointerenter", () => {
+            tools.style.visibility = "visible";
+            root.style.zIndex = nextZ();   // its buttons may go over the next image of the row
+        });
         root.addEventListener("pointerleave", () => { tools.style.visibility = "hidden"; });
 
         // Dragging; a click also brings the image to the front
@@ -1064,18 +1151,18 @@ if (!game._showImageHooked) {
             event.preventDefault();
         });
         root.addEventListener("pointermove", event => {
-            if (drag) place(root, event.clientX - drag.x, event.clientY - drag.y);
+            if (!drag) return;
+            element.moved = true;   // it leaves the row
+            place(root, event.clientX - drag.x, event.clientY - drag.y);
         });
         const drop = () => { drag = null; img.style.cursor = "grab"; };
         root.addEventListener("pointerup", drop);
         root.addEventListener("pointercancel", drop);
 
         img.addEventListener("load", () => {
-            const height = window.innerHeight * DEFAULT_HEIGHT;
-            setHeight(img, height);
-            // A card is as tall as a handout, with its border and its name: the portrait gets the rest
-            if (actor) setHeight(img, parseFloat(img.style.height) + height - frame.offsetHeight);
-            place(root, (window.innerWidth - root.offsetWidth) / 2 + offset, (window.innerHeight - root.offsetHeight) / 2 + offset);
+            element.loaded = true;
+            layout();
+            applyFocus();
             root.style.visibility = "visible";
         }, { once: true });
         img.addEventListener("error", () => {
@@ -1084,7 +1171,10 @@ if (!game._showImageHooked) {
             ui.notifications.warn(t("show.load_failed", { title }));
         }, { once: true });
 
-        const element = { root, caption: actor ? null : caption, avatar, name, withdrawButton, actor, local: false };
+        const element = {
+            root, frame, img, caption: actor ? null : caption, avatar, name, withdrawButton, focusButton, actor,
+            local: false, broadcast: false, loaded: false, moved: false, at: Date.now()
+        };
         elements.set(key, element);
         document.body.append(root);
         img.src = src;
@@ -1119,7 +1209,9 @@ if (!game._showImageHooked) {
         return Promise.all(sharersOf(key).map(user => withdraw({ userId: user.id, key })));
     };
     const setWithdraw = (element, key) => {
-        element.withdrawButton.style.display = canStop(key) ? "flex" : "none";
+        const allowed = canStop(key) ? "flex" : "none";
+        element.withdrawButton.style.display = allowed;
+        element.focusButton.style.display = allowed;
     };
 
     // Puts on screen what is shown to this client, and takes away what is not shown any more
@@ -1128,6 +1220,7 @@ if (!game._showImageHooked) {
         for (const [key, element] of elements) {
             if (wanted.has(key)) continue;
             if (element.local) {   // looked at by this user alone: it stays
+                element.broadcast = false;
                 setCaption(element, null);
                 setWithdraw(element, key);
             } else closeElement(key);
@@ -1138,10 +1231,14 @@ if (!game._showImageHooked) {
             if (broken.has(src)) continue;
             const element = elements.get(key) ?? openImage({ src, title, actor });
             const latest = shows.reduce((a, b) => (b.at > a.at ? b : a));
+            element.broadcast = true;
+            element.at = Math.min(...shows.map(show => show.at));   // its place in the row
             if (latest.userId === game.user.id) element.local = false;   // shared: withdrawing it closes it here too
             setCaption(element, latest);
             setWithdraw(element, key);
         }
+        layout();
+        applyFocus();
         if (!game.user.isGM && received.length) remember(received);
     };
 
@@ -1306,6 +1403,7 @@ if (!game._showImageHooked) {
     Hooks.on("updateScene", (_scene, changes) => {
         if (changes?.active !== undefined) setTimeout(refresh, 0);
     });
+    window.addEventListener("resize", layout);
     refresh();     // what is already shown when this client arrives
     endClosed();   // what was closed by everybody while this client was away
     announce();    // what the Game Master gave while this user was away
