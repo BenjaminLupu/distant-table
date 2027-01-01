@@ -166,9 +166,14 @@ survol) pour les montrer d'un coup, puis :
 
 <p align="center"><img src="screenshots/handouts-casting.png" alt="La fenêtre des aides de jeu vue par un joueur : ses aides de jeu à gauche, les destinataires à droite" width="600"></p>
 
-L'aide de jeu flotte à l'écran, sans cadre, avec sous elle le nom et l'avatar de qui la diffuse (le nom de son
-personnage pour un MJ qui en a un). Chacun la déplace, l'agrandit ou la réduit (**loupes**) et la ferme sur son
-propre écran. Les boutons apparaissent au survol ; l'un d'eux rouvre la fenêtre pour la diffuser à d'autres.
+L'aide de jeu flotte à l'écran, sans cadre ; au survol apparaissent sous elle le nom et l'avatar de qui la diffuse
+(le nom de son personnage pour un MJ qui en a un). Chacun la déplace, l'agrandit ou la réduit (**loupes**) et la ferme sur son
+propre écran. Les boutons apparaissent au survol ; sur une image qui n'est pas diffusée, l'un d'eux rouvre la
+fenêtre pour la diffuser.
+
+**Un seul diffuseur à la fois.** Tant que quelqu'un diffuse une image, personne d'autre ne peut la diffuser, MJ
+compris (il peut d'abord arrêter cette diffusion). La fenêtre indique qui la diffuse, et dans une sélection multiple
+les images ainsi prises sont laissées de côté. Qui la diffuse peut ajouter des destinataires depuis la fenêtre.
 
 Plusieurs images à l'écran, PNJ compris, se rangent **sur une ligne**, au milieu de la hauteur, dans l'ordre où elles
 ont été montrées ; une image seule est au centre. Elles rétrécissent si la largeur ne suffit pas. Une image que tu as
@@ -176,7 +181,8 @@ déplacée ou dont tu as changé la taille reste où elle est.
 
 **Mettre en avant.** Au survol, le bouton en forme de cible donne le focus à une diffusion : elle grandit et passe
 devant, les autres images diffusées s'assombrissent, chez tous ceux qui la reçoivent. Le MJ peut le faire sur toutes
-les diffusions, un joueur sur les siennes. Il n'y en a qu'une à la fois ; un second clic retire le focus.
+les diffusions, un joueur sur les siennes. Il n'y en a qu'une à la fois ; un second clic retire le focus. Le même
+bouton est dans la fenêtre, sur les vignettes des diffusions en cours.
 
 Dans la fenêtre, une aide de jeu en cours de diffusion porte une pastille, et les personnes qui la voient déjà
 sont grisées. Un clic sur la pastille arrête cette diffusion-là (le MJ toutes, un joueur les siennes). Une diffusion **s'arrête d'elle-même** quand plus aucun connecté ne l'a à l'écran. On peut aussi

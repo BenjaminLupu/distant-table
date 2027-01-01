@@ -7,9 +7,11 @@
    A click picks an image alone; the box in its corner adds it to the others, to show several at once.
    "Display" opens the image on this screen only; "Broadcast" opens it for the chosen users and for the
    sender. "Stop all broadcasts" takes back everything this user shows (the GM: what everybody
-   shows). The window closes once an image is viewed or shown. An image that is
-   shown has a "cast" badge, which stops that broadcast when clicked (if this user may), and the users who already see it cannot be chosen. Two columns, each with
-   its own scroll bar: the images, and the recipients with the buttons.
+   shows). The window closes once an image is viewed or shown. An image that is shown has a "cast"
+   badge, which stops that broadcast when clicked, and a target badge, which gives it the focus (both
+   for whoever may stop it); the users who already see it cannot be chosen, and what somebody else
+   broadcasts cannot be broadcast. Two columns, each with its own scroll bar: the images, and the
+   recipients with the buttons.
    The Game Master has a second tab, "Hand out" / "Distribuer": pick a player, connected or not, and click a
    handout to put it in their collection without showing it, or to take it back ("All": every
    player at once; a number on a handout says how many of them have it). In both tabs, a
@@ -197,16 +199,27 @@
 
   const TILE_BORDER = "box-sizing:border-box;border-radius:6px;border:2px solid transparent;transition:border-color 0.15s ease, box-shadow 0.15s ease;";
   const BADGE = `<span class="show-badge" title="${escape(t("show.current"))}" style="position:absolute;top:-4px;right:-4px;display:flex;padding:3px;border-radius:50%;background:#f6ecd7;border:1px solid #8b5e3c;color:#3b2f20;pointer-events:none;">${CAST_ICON}</span>`;
-  // On what is being broadcast: a badge, which is a button to stop it for whoever may
+  // The focus, in the corner under the stop badge; lit on the image that has it
+  const focusBadge = (key) => {
+    const on = images.isFocused(key);
+    const label = escape(on ? t("show.unfocus") : t("show.focus"));
+    return `<button type="button" class="show-focus-one" data-key="${escape(key)}" title="${label}" aria-label="${label}" aria-pressed="${on}" style="position:absolute;bottom:-4px;right:-4px;width:26px;height:26px;min-height:0;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;background:${on ? "#26c6da" : "#f6ecd7"};border:1px solid #8b5e3c;color:${on ? "#06343a" : "#3b2f20"};cursor:pointer;"><i class="fa-solid fa-bullseye" style="margin:0;"></i></button>`;
+  };
+  // On what is being broadcast: a badge, which is a button to stop it for whoever may, with the focus
   const castBadge = (key) => {
     if (!images.canStop(key)) return images.isShown(key) ? BADGE : "";
-    return `<button type="button" class="show-badge show-stop-one" data-key="${escape(key)}" title="${escape(t("show.withdraw"))}" aria-label="${escape(t("show.withdraw"))}" style="position:absolute;top:-4px;right:-4px;width:auto;height:auto;min-height:0;margin:0;padding:3px;display:flex;border-radius:50%;background:#f6ecd7;border:1px solid #8b5e3c;color:#3b2f20;cursor:pointer;">${CAST_ICON}</button>`;
+    return focusBadge(key) + `<button type="button" class="show-badge show-stop-one" data-key="${escape(key)}" title="${escape(t("show.withdraw"))}" aria-label="${escape(t("show.withdraw"))}" style="position:absolute;top:-4px;right:-4px;width:auto;height:auto;min-height:0;margin:0;padding:3px;display:flex;border-radius:50%;background:#f6ecd7;border:1px solid #8b5e3c;color:#3b2f20;cursor:pointer;">${CAST_ICON}</button>`;
   };
-  const wireStopBadges = () => root.querySelectorAll(".show-stop-one").forEach(el => {
-    el.addEventListener("mouseenter", () => { el.innerHTML = UNCAST_ICON; });
-    el.addEventListener("mouseleave", () => { el.innerHTML = CAST_ICON; });
-    el.addEventListener("click", () => images.stop(el.dataset.key));
-  });
+  const wireBadges = () => {
+    root.querySelectorAll(".show-stop-one").forEach(el => {
+      el.addEventListener("mouseenter", () => { el.innerHTML = UNCAST_ICON; });
+      el.addEventListener("mouseleave", () => { el.innerHTML = CAST_ICON; });
+      el.addEventListener("click", () => images.stop(el.dataset.key));
+    });
+    root.querySelectorAll(".show-focus-one").forEach(el => {
+      el.addEventListener("click", () => images.toggleFocus(el.dataset.key));
+    });
+  };
   // Small round buttons in the corners of a tile: to check it, and to take an NPC off the list
   const CORNER_STYLE = "position:absolute;width:22px;height:22px;min-height:0;margin:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid #8b5e3c;";
   const checkButton = (on) => `<button type="button" class="show-check" title="${escape(t("show.check"))}" aria-label="${escape(t("show.check"))}" aria-pressed="${on}" style="${CORNER_STYLE}bottom:-4px;left:-4px;background:${on ? "#26c6da" : "#f6ecd7"};color:#06343a;visibility:${on ? "visible" : "hidden"};">${on ? `<i class="fa-solid fa-check" style="margin:0;"></i>` : ""}</button>`;
@@ -298,9 +311,13 @@
     wireChoice(".show-thumb", chosen);
   };
 
-  // Who can be chosen: the connected players who are not already looking at everything chosen
+  // What "Broadcast" acts on: not what somebody else is broadcasting
+  const sendable = () => picked().filter(image => !images.sharedBy(images.keyOf(image)));
+
+  // Who can be chosen: the connected players who are not already looking at everything to be sent
   const seeing = () => {
-    const [first, ...others] = picked().map(image => images.viewers(images.keyOf(image)));
+    const list = sendable().length ? sendable() : picked();
+    const [first, ...others] = list.map(image => images.viewers(images.keyOf(image)));
     return new Set([...(first ?? [])].filter(id => others.every(ids => ids.has(id))));
   };
   const selectable = () => {
@@ -425,19 +442,25 @@
   // The hint and the buttons follow what is chosen
   const renderState = () => {
     const chosenNow = picked();
+    const toSend = tab === "collections" ? [] : sendable();
     let hint;
     if (tab === "collections") {
       const player = game.users.get(collector);
       if (collector === EVERYBODY) hint = t("show.hint_collection_all");
       else hint = player ? t("show.hint_collection", { name: images.look(player).name }) : t("show.hint_player");
     } else if (!chosenNow.length) hint = tab === "npc" ? t("show.hint_pick_npc") : t("show.hint_pick");
-    else if (recipients.size) hint = t("show.hint_count", { n: recipients.size });
+    else if (!toSend.length) {
+      hint = t("show.hint_taken", { name: images.look(images.sharedBy(images.keyOf(chosenNow[0]))).name });
+    } else if (toSend.length < chosenNow.length) {
+      const left = chosenNow.filter(image => images.sharedBy(images.keyOf(image))).map(image => image.title);
+      hint = t("show.hint_left_out", { titles: left.join(", ") });
+    } else if (recipients.size) hint = t("show.hint_count", { n: recipients.size });
     else hint = connected().length && !selectable().length ? t("show.hint_all_see") : t("show.hint_recipients");
     find(".show-hint").textContent = hint;
     find(".show-view").disabled = !chosenNow.length;
-    find(".show-send").disabled = !chosenNow.length || !recipients.size;
-    find(".show-send-label").textContent = chosenNow.length > 1
-      ? t("show.button_count", { n: chosenNow.length }) : t("show.button");
+    find(".show-send").disabled = !toSend.length || !recipients.size;
+    find(".show-send-label").textContent = toSend.length > 1
+      ? t("show.button_count", { n: toSend.length }) : t("show.button");
   };
 
   // Redrawing keeps each column where it was scrolled to
@@ -446,7 +469,7 @@
       .map(find).filter(Boolean).map(column => [column, column.scrollTop]);
     renderTabs();
     renderImages();
-    wireStopBadges();
+    wireBadges();
     renderRecipients();
     renderStop();
     if (isGM) renderCollections();
@@ -491,7 +514,7 @@
   };
   find(".show-view").addEventListener("click", () => display(picked()));
   find(".show-send").addEventListener("click", async () => {
-    const list = picked();
+    const list = sendable();
     if (!list.length || !recipients.size) return;
     const to = [...recipients];
     closeWindow();
@@ -542,6 +565,7 @@
 
   images.palette = {
     isOpen: () => root.isConnected,
+    toFront,
     select: (image) => {
       if (image) {
         choose(image);

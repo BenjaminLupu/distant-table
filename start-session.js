@@ -829,6 +829,9 @@ if (!game._privateMessageSoundHooked) {
 // screen. Whoever may withdraw a showing can also give it the focus: it grows and the other broadcast
 // images darken, for those who receive it. One focus at a time: each user writes their last choice
 // in flags.world.imageFocus ({ key, ids: the showings it was given to, seq }), the highest seq wins.
+// While somebody broadcasts an image, nobody else can broadcast it (the Game Master included: they
+// stop it first), and the image on screen has no "cast" button. Who broadcasts a handout is named
+// under it while the mouse is over it.
 // No socket is needed: what a user shows is written in that user's flags (flags.world.shownImages:
 // { id, src, title, recipients, at }), and every client redraws from the flags of all users when one
 // of them changes. A player keeps every image they were shown (flags.world.imageCollection:
@@ -1024,18 +1027,28 @@ if (!game._showImageHooked) {
         const target = key ? elements.get(key) : null;
         const active = target?.broadcast ? target : null;
         for (const element of elements.values()) {
-            const focused = element === active;
-            element.root.style.transform = focused ? `scale(${FOCUS_SCALE})` : "none";
-            element.root.style.filter = active && !focused && element.broadcast ? "brightness(0.4)" : "none";
+            element.root.style.transform = element === active ? `scale(${FOCUS_SCALE})` : "none";
+            element.root.style.filter = active && element !== active && element.broadcast ? "brightness(0.4)" : "none";
+            // Also lit on an image that this user only looks at while the others have it in focus
+            const chosen = element === target;
             const button = element.focusButton;
-            const label = focused ? t("show.unfocus") : t("show.focus");
+            const label = chosen ? t("show.unfocus") : t("show.focus");
             button.title = label;
             button.setAttribute("aria-label", label);
-            button.setAttribute("aria-pressed", String(focused));
-            button.style.boxShadow = focused ? "0 0 0 3px #26c6da" : "2px 2px 6px rgba(0,0,0,0.3)";
+            button.setAttribute("aria-pressed", String(chosen));
+            button.style.boxShadow = chosen ? "0 0 0 3px #26c6da" : "2px 2px 6px rgba(0,0,0,0.3)";
         }
-        if (active && active !== inFocus) active.root.style.zIndex = nextZ();
+        if (active && active !== inFocus) {
+            active.root.style.zIndex = nextZ();
+            keepWindowInFront();
+        }
         inFocus = active;
+    };
+
+    // The window of show-image.js stays over an image that comes to the front by itself
+    const keepWindowInFront = () => {
+        const palette = game.showImages?.palette;
+        if (palette?.isOpen()) palette.toFront();
     };
 
     const closeElement = (key) => {
@@ -1102,12 +1115,13 @@ if (!game._showImageHooked) {
         focusButton.style.display = "none";
         focusButton.dataset.action = "focus";
         // Only the Game Master broadcasts an NPC: a player would turn it into a handout
-        const castButtons = actor && !game.user.isGM ? []
-            : [toolButton(CAST_ICON, t("show.button"), () => openPalette({ src, title, actor }))];
+        const castButton = actor && !game.user.isGM ? null
+            : toolButton(CAST_ICON, t("show.button"), () => openPalette({ src, title, actor }));
+        if (castButton) castButton.dataset.action = "cast";
         tools.append(
             withdrawButton,
             focusButton,
-            ...castButtons,
+            ...(castButton ? [castButton] : []),
             toolButton("fa-magnifying-glass-minus", t("show.zoom_out"), () => zoom(element, 1 / ZOOM_STEP)),
             toolButton("fa-magnifying-glass-plus", t("show.zoom_in"), () => zoom(element, ZOOM_STEP)),
             toolButton("fa-xmark", t("show.close"), () => closeByUser(key))
@@ -1115,7 +1129,7 @@ if (!game._showImageHooked) {
 
         // Who shows it: a small cartouche under the image
         const caption = document.createElement("div");
-        caption.style.cssText = `${PARCHMENT}display:none;align-items:center;gap:6px;border-radius:999px;padding:2px 12px 2px 3px;font-size:0.95rem;line-height:1.2;white-space:nowrap;cursor:grab;`;
+        caption.style.cssText = `${PARCHMENT}visibility:hidden;display:none;align-items:center;gap:6px;border-radius:999px;padding:2px 12px 2px 3px;font-size:0.95rem;line-height:1.2;white-space:nowrap;cursor:grab;`;
         const avatar = document.createElement("img");
         avatar.alt = "";
         avatar.draggable = false;
@@ -1136,9 +1150,14 @@ if (!game._showImageHooked) {
 
         root.addEventListener("pointerenter", () => {
             tools.style.visibility = "visible";
+            caption.style.visibility = "visible";
             root.style.zIndex = nextZ();   // its buttons may go over the next image of the row
+            keepWindowInFront();
         });
-        root.addEventListener("pointerleave", () => { tools.style.visibility = "hidden"; });
+        root.addEventListener("pointerleave", () => {
+            tools.style.visibility = "hidden";
+            caption.style.visibility = "hidden";   // its room is kept: nothing moves
+        });
 
         // Dragging; a click also brings the image to the front
         let drag = null;
@@ -1172,7 +1191,7 @@ if (!game._showImageHooked) {
         }, { once: true });
 
         const element = {
-            root, frame, img, caption: actor ? null : caption, avatar, name, withdrawButton, focusButton, actor,
+            root, frame, img, caption: actor ? null : caption, avatar, name, withdrawButton, focusButton, castButton, actor,
             local: false, broadcast: false, loaded: false, moved: false, at: Date.now()
         };
         elements.set(key, element);
@@ -1212,6 +1231,8 @@ if (!game._showImageHooked) {
         const allowed = canStop(key) ? "flex" : "none";
         element.withdrawButton.style.display = allowed;
         element.focusButton.style.display = allowed;
+        // No new broadcast of what is being broadcast
+        if (element.castButton) element.castButton.style.display = isShown(key) ? "none" : "flex";
     };
 
     // Puts on screen what is shown to this client, and takes away what is not shown any more
@@ -1268,6 +1289,11 @@ if (!game._showImageHooked) {
         broken.delete(src);
         const bound = actor ? { actor, scene: game.scenes.active?.id } : {};
         return queued(async () => {
+            const sharer = sharedBy(key);
+            if (sharer) {
+                ui.notifications.warn(t("show.hint_taken", { name: look(sharer).name }));
+                return;
+            }
             const others = shownBy(game.user)
                 .map(entry => keyOf(entry) === key && inScene(entry)
                     ? { ...entry, recipients: entry.recipients.filter(id => !recipients.includes(id)) } : entry)
@@ -1285,6 +1311,10 @@ if (!game._showImageHooked) {
     });
 
     const isShown = (key) => [...game.users].some(user => shownBy(user).some(entry => keyOf(entry) === key && inScene(entry)));
+
+    // Who else is broadcasting this image: nobody may broadcast it again meanwhile
+    const sharedBy = (key) => [...game.users].find(user => user.id !== game.user.id
+        && shownBy(user).some(entry => keyOf(entry) === key && inScene(entry))) ?? null;
 
     // The showings that this user closed (this client's own set is ahead of its flag)
     const closedBy = (user) => user.id === game.user.id ? closed : new Set(user.getFlag("world", "closedShows") ?? []);
@@ -1386,6 +1416,7 @@ if (!game._showImageHooked) {
 
     game.showImages = {
         view, show, withdraw, stop, canStop, stopAll, canStopAll, isShown, viewers, give, takeBack, look, nextZ,
+        sharedBy, toggleFocus, isFocused: (key) => focusedKey() === key,
         collection: (userId) => collectionOf(userId ? game.users.get(userId) : game.user),
         isOnScreen: (key) => elements.has(key),
         keyOf,

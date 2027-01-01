@@ -77,6 +77,8 @@
   "show.empty_library": "Le journal « {name} » n'a pas encore d'aide de jeu (une page de type image).",
   "show.focus": "Mettre en avant",
   "show.hint_all_see": "Tous les connectés la voient déjà.",
+  "show.hint_left_out": "Déjà diffusé par d'autres, donc laissé de côté : {titles}",
+  "show.hint_taken": "Diffusion en cours par {name}",
   "show.hint_collection": "Clique une aide de jeu pour l'ajouter à la collection de {name}, ou la retirer.",
   "show.hint_collection_all": "Clique une aide de jeu pour la donner à tous les joueurs, ou la retirer à tous.",
   "show.hint_count.one": "{n} destinataire",

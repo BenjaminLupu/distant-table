@@ -239,6 +239,9 @@ Le **focus** suit la même règle : chacun écrit son dernier choix sur lui-mêm
 (`focusedKey`), d'où un seul focus à la fois. Il ne vaut que tant qu'une des diffusions auxquelles il a été donné
 (`ids`) est encore à l'écran : une image rediffusée plus tard revient sans focus.
 
+**Un seul diffuseur** par image (`sharedBy`) : la fenêtre désactive la diffusion et `show` la refuse. La règle est
+vérifiée par le client qui diffuse, faute de serveur : deux diffusions lancées au même instant passeraient toutes deux.
+
 Un joueur ne peut écrire que sur lui-même, le MJ sur tout le monde. De là viennent plusieurs règles :
 
 - **Fin d'une diffusion.** Une diffusion fermée au moins une fois, et qu'aucun utilisateur connecté n'a plus à

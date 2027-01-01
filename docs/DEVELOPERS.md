@@ -229,6 +229,10 @@ The **focus** follows the same rule: everyone writes their last choice on themse
 (`focusedKey`), hence one focus at a time. It only holds while one of the broadcasts it was given to (`ids`) is still
 on screen: an image broadcast again later comes back without it.
 
+**One broadcaster** per image (`sharedBy`): the window disables the broadcast and `show` refuses it. The rule is
+checked by the client that broadcasts, as there is no server: two broadcasts started at the same instant would both
+go through.
+
 A player can only write on themselves, the GM on everybody. Several rules come from that:
 
 - **End of a broadcast.** A broadcast that was closed at least once, and that no connected user has on screen

@@ -77,6 +77,8 @@
   "show.empty_library": "The journal “{name}” has no handout yet (an image page).",
   "show.focus": "Bring into focus",
   "show.hint_all_see": "Everybody connected already sees it.",
+  "show.hint_left_out": "Left out, already broadcast by others: {titles}",
+  "show.hint_taken": "Being broadcast by {name}",
   "show.hint_collection": "Click a handout to add it to the collection of {name}, or to take it back.",
   "show.hint_collection_all": "Click a handout to give it to all the players, or to take it back from all of them.",
   "show.hint_count.one": "{n} recipient",

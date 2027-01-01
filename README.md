@@ -163,10 +163,14 @@ show them at once, then:
 
 <p align="center"><img src="screenshots/handouts-casting.png" alt="The handout window as a player sees it: their handouts on the left, the recipients on the right" width="600"></p>
 
-The handout floats on screen, without a frame, with under it the name and avatar of who broadcasts it (the name
-of their character for a GM who has one). Each user moves it, enlarges or reduces it (**magnifiers**) and closes
-it on their own screen. The buttons appear when the mouse is over it; one of them reopens the window to
-broadcast it to others.
+The handout floats on screen, without a frame; under the mouse, the name and avatar of who broadcasts it appear
+under it (the name of their character for a GM who has one). Each user moves it, enlarges or reduces it (**magnifiers**) and closes
+it on their own screen. The buttons appear when the mouse is over it; on an image that is not being broadcast, one of
+them reopens the window to broadcast it.
+
+**One broadcaster at a time.** While somebody broadcasts an image, nobody else can broadcast it, the GM included (they
+can stop that broadcast first). The window says who broadcasts it, and in a multiple selection the images taken this
+way are left out. Whoever broadcasts it can add recipients from the window.
 
 Several images on screen, NPCs included, stand **on one row**, halfway up the screen, in the order they were shown; a
 single one is in the middle. They shrink if the width is not enough. An image that you have moved or resized stays
@@ -174,7 +178,8 @@ where it is.
 
 **Focus.** Under the mouse, the target button gives the focus to a broadcast: it grows and comes to the front, and the
 other broadcast images darken, for everyone who receives it. The GM can do it on any broadcast, a player on their own.
-There is only one at a time; a second click removes the focus.
+There is only one at a time; a second click removes the focus. The same button is in the window, on the thumbnails of
+the broadcasts in progress.
 
 In the window, a handout being broadcast has a badge, and the users who already see it are greyed out. Clicking
 the badge stops that broadcast (the GM any of them, a player their own). A
