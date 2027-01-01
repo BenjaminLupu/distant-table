@@ -833,6 +833,10 @@ if (!game._privateMessageSoundHooked) {
 // The Game Master can also put a handout in a player's collection without showing it (the player
 // is told at once or when they next connect: flags.world.newHandouts, { id, src, title }), and take
 // one back.
+// The Game Master can also broadcast NPCs (their actor's portrait and name). Such a showing has two
+// more fields, actor (the actor's id) and scene: it is only on screen while that scene is the active
+// one, comes back with it, and does not go into the players' collections. What is on screen is
+// identified by a key: the actor of an NPC, the image path of a handout.
 // game.showImages is what show-image.js (the window) calls.
 // ---------------------------------------------------------------------------------------------
 if (!game._showImageHooked) {
@@ -843,7 +847,7 @@ if (!game._showImageHooked) {
     const DEFAULT_HEIGHT = 0.5;   // of the screen height, when an image appears
     const ZOOM_STEP = 1.25;       // one click on a magnifier
     const MIN_HEIGHT = 120;       // pixels
-    const elements = new Map();   // image path -> { root, caption, avatar, name, local }
+    const elements = new Map();   // key (see keyOf) -> { root, caption, avatar, name, local }
     const broken = new Set();     // paths that could not be loaded: not tried again on every change
     let topZ = 10000;             // above the windows of Foundry
     let writing = Promise.resolve();
@@ -857,6 +861,9 @@ if (!game._showImageHooked) {
     };
 
     const shownBy = (user) => user.getFlag("world", "shownImages") ?? [];
+    const keyOf = (image) => image.actor ? `Actor.${image.actor}` : image.src;
+    // A showing tied to a scene only counts while that scene is the active one
+    const inScene = (entry) => !entry.scene || entry.scene === game.scenes.active?.id;
     const collectionOf = (user) => user.getFlag("world", "imageCollection") ?? [];
 
     // How a user is named here: a player by their own name (it is the person at the table), a Game
@@ -879,16 +886,16 @@ if (!game._showImageHooked) {
         await game.user.setFlag("world", "closedShows", [...closed]);
     });
 
-    // What is shown to this client right now: image path -> { title, shows: [{ userId, id, at }] }
+    // What is shown to this client right now: key -> { src, title, actor, shows: [{ userId, id, at, title }] }
     const wantedImages = () => {
         const wanted = new Map();
         for (const user of game.users) {
             for (const show of shownBy(user)) {
-                if (closed.has(show.id)) continue;
+                if (closed.has(show.id) || !inScene(show)) continue;
                 if (user.id !== game.user.id && !show.recipients?.includes(game.user.id)) continue;
-                const entry = wanted.get(show.src) ?? { title: show.title, shows: [] };
-                entry.shows.push({ userId: user.id, id: show.id, at: show.at });
-                wanted.set(show.src, entry);
+                const entry = wanted.get(keyOf(show)) ?? { src: show.src, title: show.title, actor: show.actor, shows: [] };
+                entry.shows.push({ userId: user.id, id: show.id, at: show.at, title: show.title });
+                wanted.set(keyOf(show), entry);
             }
         }
         return wanted;
@@ -948,16 +955,16 @@ if (!game._showImageHooked) {
         place(root, root.offsetLeft + before.right - after.right, top);
     };
 
-    const closeElement = (src) => {
-        elements.get(src)?.root.remove();
-        elements.delete(src);
+    const closeElement = (key) => {
+        elements.get(key)?.root.remove();
+        elements.delete(key);
     };
 
     // Closed by the user of this client: the others keep it
-    const closeByUser = (src) => {
-        const shows = wantedImages().get(src)?.shows ?? [];
+    const closeByUser = (key) => {
+        const shows = wantedImages().get(key)?.shows ?? [];
         for (const show of shows) closed.add(show.id);
-        closeElement(src);
+        closeElement(key);
         if (shows.length) saveClosed();
     };
 
@@ -976,7 +983,8 @@ if (!game._showImageHooked) {
         macro.execute();
     };
 
-    const openImage = (src, title) => {
+    const openImage = ({ src, title, actor }) => {
+        const key = keyOf({ src, actor });
         const offset = (elements.size % 8) * 30;   // several images do not hide each other
 
         const root = document.createElement("div");
@@ -998,16 +1006,19 @@ if (!game._showImageHooked) {
         // setSharers. First in the row, away from the cross that closes it here only.
         const withdrawButton = toolButton(UNCAST_ICON, t("show.withdraw"), () => {
             element.local = false;   // closes here too, even if this user had first looked at it alone
-            for (const userId of element.sharers) withdraw({ userId, src });
+            for (const userId of element.sharers) withdraw({ userId, key });
         });
         withdrawButton.style.display = "none";
         withdrawButton.dataset.action = "withdraw";
+        // Only the Game Master broadcasts an NPC: a player would turn it into a handout
+        const castButtons = actor && !game.user.isGM ? []
+            : [toolButton(CAST_ICON, t("show.button"), () => openPalette({ src, title, actor }))];
         tools.append(
             withdrawButton,
-            toolButton(CAST_ICON, t("show.button"), () => openPalette({ src, title })),
+            ...castButtons,
             toolButton("fa-magnifying-glass-minus", t("show.zoom_out"), () => zoom(root, img, 1 / ZOOM_STEP)),
             toolButton("fa-magnifying-glass-plus", t("show.zoom_in"), () => zoom(root, img, ZOOM_STEP)),
-            toolButton("fa-xmark", t("show.close"), () => closeByUser(src))
+            toolButton("fa-xmark", t("show.close"), () => closeByUser(key))
         );
 
         // Who shows it: a small cartouche under the image
@@ -1050,13 +1061,13 @@ if (!game._showImageHooked) {
         }, { once: true });
         img.addEventListener("error", () => {
             broken.add(src);
-            closeElement(src);
+            closeElement(key);
             ui.notifications.warn(t("show.load_failed", { title }));
         }, { once: true });
 
         // sharers: the users whose showing of this image the withdraw button takes back
-        const element = { root, caption, avatar, name, withdrawButton, sharers: [], local: false };
-        elements.set(src, element);
+        const element = { root, caption, avatar, name, withdrawButton, actor, sharers: [], local: false };
+        elements.set(key, element);
         document.body.append(root);
         img.src = src;
         return element;
@@ -1069,19 +1080,22 @@ if (!game._showImageHooked) {
             return;
         }
         const who = look(user);
+        // Under an NPC: their name, rather than who broadcasts it
+        element.avatar.style.display = element.actor ? "none" : "";
         element.avatar.src = who.avatar;
-        element.name.textContent = who.name;
-        element.caption.title = t("show.shown_by", { name: who.name });
+        element.name.textContent = element.actor ? show.title : who.name;
+        element.name.style.padding = element.actor ? "3px 0 3px 9px" : "0";
+        element.caption.title = element.actor ? show.title : t("show.shown_by", { name: who.name });
         element.caption.style.display = "flex";
     };
 
     // Whose showing of this image can be withdrawn from here: this user's own, or for the GM
     // everybody's, including the ones the GM is not a recipient of ("for everybody" means everybody)
-    const setSharers = (element, src) => {
+    const setSharers = (element, key) => {
         element.sharers = [];
         for (const user of game.users) {
             if (!game.user.isGM && user.id !== game.user.id) continue;
-            if (shownBy(user).some(entry => entry.src === src)) element.sharers.push(user.id);
+            if (shownBy(user).some(entry => keyOf(entry) === key && inScene(entry))) element.sharers.push(user.id);
         }
         element.withdrawButton.style.display = element.sharers.length ? "flex" : "none";
     };
@@ -1089,22 +1103,22 @@ if (!game._showImageHooked) {
     // Puts on screen what is shown to this client, and takes away what is not shown any more
     const refresh = () => {
         const wanted = wantedImages();
-        for (const [src, element] of elements) {
-            if (wanted.has(src)) continue;
+        for (const [key, element] of elements) {
+            if (wanted.has(key)) continue;
             if (element.local) {   // looked at by this user alone: it stays
                 setCaption(element, null);
-                setSharers(element, src);
-            } else closeElement(src);
+                setSharers(element, key);
+            } else closeElement(key);
         }
         const received = [];
-        for (const [src, { title, shows }] of wanted) {
-            if (shows.some(show => show.userId !== game.user.id)) received.push({ src, title });
+        for (const [key, { src, title, actor, shows }] of wanted) {
+            if (!actor && shows.some(show => show.userId !== game.user.id)) received.push({ src, title });
             if (broken.has(src)) continue;
-            const element = elements.get(src) ?? openImage(src, title);
+            const element = elements.get(key) ?? openImage({ src, title, actor });
             const latest = shows.reduce((a, b) => (b.at > a.at ? b : a));
             if (latest.userId === game.user.id) element.local = false;   // shared: withdrawing it closes it here too
             setCaption(element, latest);
-            setSharers(element, src);
+            setSharers(element, key);
         }
         if (!game.user.isGM && received.length) remember(received);
     };
@@ -1112,49 +1126,57 @@ if (!game._showImageHooked) {
     // --- For show-image.js --------------------------------------------------------------------
 
     // Looks at an image on this screen only: nobody else is told
-    const view = ({ src, title }) => {
+    const view = ({ src, title, actor }) => {
+        const key = keyOf({ src, actor });
         broken.delete(src);
         let reopened = false;   // an image still shown that was closed shows again
         for (const user of game.users) {
-            for (const show of shownBy(user)) if (show.src === src && closed.delete(show.id)) reopened = true;
+            for (const show of shownBy(user)) {
+                if (keyOf(show) === key && inScene(show) && closed.delete(show.id)) reopened = true;
+            }
         }
         if (reopened) saveClosed();
-        const element = elements.get(src);
+        const element = elements.get(key);
         if (element) element.root.style.zIndex = nextZ();
-        else openImage(src, title).local = true;
+        else openImage({ src, title, actor }).local = true;
         refresh();
     };
 
     // Shows an image to other users. Showing it again replaces the earlier showing for the same
     // recipients, so that the ones who had closed it see it again.
-    const show = ({ src, title, recipients }) => {
+    const show = ({ src, title, actor, recipients }) => {
+        const key = keyOf({ src, actor });
         broken.delete(src);
+        const bound = actor ? { actor, scene: game.scenes.active?.id } : {};
         return queued(async () => {
             const others = shownBy(game.user)
-                .map(entry => entry.src === src ? { ...entry, recipients: entry.recipients.filter(id => !recipients.includes(id)) } : entry)
+                .map(entry => keyOf(entry) === key && inScene(entry)
+                    ? { ...entry, recipients: entry.recipients.filter(id => !recipients.includes(id)) } : entry)
                 .filter(entry => entry.recipients.length);
-            await game.user.setFlag("world", "shownImages", [...others, { id: foundry.utils.randomID(), src, title, recipients, at: Date.now() }]);
+            await game.user.setFlag("world", "shownImages",
+                [...others, { id: foundry.utils.randomID(), src, title, ...bound, recipients, at: Date.now() }]);
         });
     };
 
     // Takes an image back from everybody (the GM can do it for any user)
-    const withdraw = ({ userId, src }) => queued(async () => {
+    // (what was broadcast in another scene is left as it is)
+    const withdraw = ({ userId, key }) => queued(async () => {
         const user = game.users.get(userId);
-        await user.setFlag("world", "shownImages", shownBy(user).filter(entry => entry.src !== src));
+        await user.setFlag("world", "shownImages", shownBy(user).filter(entry => !(keyOf(entry) === key && inScene(entry))));
     });
 
-    const isShown = (src) => [...game.users].some(user => shownBy(user).some(entry => entry.src === src));
+    const isShown = (key) => [...game.users].some(user => shownBy(user).some(entry => keyOf(entry) === key && inScene(entry)));
 
     // The showings that this user closed (this client's own set is ahead of its flag)
     const closedBy = (user) => user.id === game.user.id ? closed : new Set(user.getFlag("world", "closedShows") ?? []);
 
     // The users who have this image on their screen: recipients, and whoever shows it, unless they
     // closed it
-    const viewers = (src) => {
+    const viewers = (key) => {
         const ids = new Set();
         for (const shower of game.users) {
             for (const entry of shownBy(shower)) {
-                if (entry.src !== src) continue;
+                if (keyOf(entry) !== key || !inScene(entry)) continue;
                 for (const id of [shower.id, ...entry.recipients]) {
                     const user = game.users.get(id);
                     if (!user) continue;
@@ -1210,11 +1232,12 @@ if (!game._showImageHooked) {
         const player = game.users.get(userId);
         for (const shower of game.users) {
             const entries = shownBy(shower);
-            const concerned = (entry) => entry.src === src && (shower.id === userId || entry.recipients.includes(userId));
+            const handout = (entry) => !entry.actor && entry.src === src;   // an NPC is not a handout
+            const concerned = (entry) => handout(entry) && (shower.id === userId || entry.recipients.includes(userId));
             if (!entries.some(concerned)) continue;
             const kept = entries
-                .filter(entry => !(entry.src === src && shower.id === userId))
-                .map(entry => entry.src === src ? { ...entry, recipients: entry.recipients.filter(id => id !== userId) } : entry)
+                .filter(entry => !(handout(entry) && shower.id === userId))
+                .map(entry => handout(entry) ? { ...entry, recipients: entry.recipients.filter(id => id !== userId) } : entry)
                 .filter(entry => entry.recipients.length);
             await shower.setFlag("world", "shownImages", kept);
         }
@@ -1245,7 +1268,8 @@ if (!game._showImageHooked) {
     game.showImages = {
         view, show, withdraw, stopAll, canStopAll, isShown, viewers, give, takeBack, look, nextZ,
         collection: (userId) => collectionOf(userId ? game.users.get(userId) : game.user),
-        isOnScreen: (src) => elements.has(src),
+        isOnScreen: (key) => elements.has(key),
+        keyOf,
         palette: null, pending: null
     };
 
@@ -1254,6 +1278,11 @@ if (!game._showImageHooked) {
         refresh();
         announce();
         if (changes?.flags?.world?.closedShows !== undefined) endClosed();   // somebody closed an image
+    });
+    // Another scene is activated: its NPCs take the place of the others. Done after the hook, once
+    // Foundry has updated both scenes.
+    Hooks.on("updateScene", (_scene, changes) => {
+        if (changes?.active !== undefined) setTimeout(refresh, 0);
     });
     refresh();     // what is already shown when this client arrives
     endClosed();   // what was closed by everybody while this client was away

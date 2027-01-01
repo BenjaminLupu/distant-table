@@ -212,7 +212,14 @@ Everything is written in the flags of the users (`flags.world.…`), and every c
 | `shownImages` | who broadcasts | `id`, `src`, `title`, `recipients`, `at` |
 | `imageCollection` | a player | `src`, `title`: what they keep |
 | `closedShows` | everybody | the `id` of the broadcasts they closed |
+| `npcList` | the GM | the ids of the actors in their *NPCs* tab |
 | `newHandouts` | a player | `id`, `src`, `title`: given by the GM, not announced yet |
+
+A broadcast **NPC** adds two fields to `shownImages`: `actor` (the actor's id) and `scene`. It only counts while
+that scene is the active one (`inScene`), and `updateScene` redraws on the change. What is on screen is identified
+by a **key** (`keyOf`): the actor for an NPC, the image path for a handout. Two NPCs with the same portrait stay
+distinct, and taking a handout back from a collection leaves an NPC with the same image alone. An NPC does not go
+into the collections, and only the GM has the button to broadcast it again.
 
 A player can only write on themselves, the GM on everybody. Several rules come from that:
 

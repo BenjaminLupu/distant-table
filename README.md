@@ -181,6 +181,15 @@ such as *1/3* says that only some players have it.
 
 <p align="center"><img src="screenshots/handouts-distributing.png" alt="The Hand out tab: All and the players, connected or not" width="460"></p>
 
+**NPCs** (GM only). This tab shows the non-player characters the table meets. Drag actors onto it from the Actors
+directory: the list is kept, and a cross that appears over an NPC takes it off the list without touching the actor.
+Click an NPC to pick it, or check several, then **Display** or **Broadcast** as with handouts. The portrait and the
+name come from the actor, and the name is written under the image.
+
+A broadcast NPC belongs to the **active scene**: it leaves the screen when you activate another one and comes back
+with it, until you stop its broadcast (**Stop all broadcasts** also stops those of the other scenes). It does not
+go into the players' collections, and they cannot broadcast it.
+
 ### `start-session`
 
 Runs when the world starts. It draws the cards of the chat, wires the **Reply** button, displays the handouts

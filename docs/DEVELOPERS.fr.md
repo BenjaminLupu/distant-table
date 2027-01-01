@@ -223,6 +223,13 @@ Tout est écrit dans les drapeaux des utilisateurs (`flags.world.…`), et chaqu
 | `imageCollection` | un joueur | `src`, `title` : ce qu'il garde |
 | `closedShows` | chacun | les `id` des diffusions qu'il a fermées |
 | `newHandouts` | un joueur | `id`, `src`, `title` : donné par le MJ, pas encore annoncé |
+| `npcList` | le MJ | les identifiants des acteurs de son onglet *PNJ* |
+
+Un **PNJ** diffusé ajoute deux champs à `shownImages` : `actor` (l'identifiant de l'acteur) et `scene`. Il ne
+compte que quand cette scène est la scène active (`inScene`), et `updateScene` redessine au changement. Ce qui est
+à l'écran est identifié par une **clé** (`keyOf`) : l'acteur pour un PNJ, le chemin de l'image pour une aide de
+jeu. Deux PNJ au même portrait restent ainsi distincts, et retirer une aide de jeu d'une collection ne touche pas
+un PNJ qui a la même image. Un PNJ n'entre pas dans les collections, et seul le MJ a le bouton pour le rediffuser.
 
 Un joueur ne peut écrire que sur lui-même, le MJ sur tout le monde. De là viennent plusieurs règles :
 

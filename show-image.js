@@ -13,6 +13,10 @@
    handout to put it in their collection without showing it, or to take it back ("All": every
    player at once; a number on a handout says how many of them have it). In both tabs, a
    double click on a handout displays it.
+   The Game Master also has an "NPCs" / "PNJ" tab: they drag actors onto it from the Actors directory
+   (the list is kept in their flags, flags.world.npcList), check one or several, and display or
+   broadcast their portraits. An NPC stays on screen only while the scene where it was broadcast is the
+   active one, and does not go into the collections (see start-session.js).
 
    The image itself, its moves and who keeps it are handled by start-session.js (see its "SHOWN
    IMAGES" block), which this window calls through game.showImages. Nothing is written in the chat. */
@@ -56,13 +60,14 @@
   let chosen = pending?.src ?? null;   // path of the chosen image
   let extra = pending ?? null;         // an image taken from the screen that is not in the list
   const recipients = new Set();        // user ids
-  let tab = "broadcast";               // or "collections" (Game Master only)
+  let tab = "broadcast";               // or "npc" or "collections" (Game Master only)
+  const checked = new Set();           // actor ids: the NPCs chosen in their tab
   let collector = null;                // the player whose collection is shown in that tab, or all
   const EVERYBODY = "*";
   // Double clicks are followed by hand: the first click redraws the column (Broadcast) or must not
   // change the collection yet (Hand out)
   const DOUBLE_CLICK_MS = 400;
-  let lastClick = { src: null, time: 0 };   // Broadcast
+  let lastClick = { key: null, time: 0 };   // Broadcast and NPCs
   const waiting = new Map();                // Hand out: player and image -> the change to come
 
   // The images that can be picked: the journal pages (GM), or the collection (player), both in the
@@ -81,10 +86,27 @@
   const available = () => {
     const list = isGM ? libraryImages() : inJournalOrder(images.collection());
     // A player cannot show any more what was taken back from them (it left their screen)
-    const added = extra && (isGM || images.isOnScreen(extra.src)) && !list.some(image => image.src === extra.src);
+    const added = extra && !extra.actor && (isGM || images.isOnScreen(extra.src)) && !list.some(image => image.src === extra.src);
     return added ? [extra, ...list] : list;
   };
-  const chosenImage = () => available().find(image => image.src === chosen) ?? null;
+
+  // The NPCs that the Game Master dropped in the window, with the name and portrait of their actor
+  const npcIds = () => game.user.getFlag("world", "npcList") ?? [];
+  const npcImage = (actor) => ({ src: actor.img, title: actor.name, actor: actor.id });
+  const saveNpcs = (ids) => game.user.setFlag("world", "npcList", ids.filter(id => game.actors.get(id)));
+  const npcs = () => {
+    const ids = npcIds();
+    // An NPC taken from the screen that is not in the list any more is shown first
+    if (extra?.actor && !ids.includes(extra.actor)) ids.unshift(extra.actor);
+    return ids.map(id => game.actors.get(id)).filter(Boolean).map(npcImage);
+  };
+
+  // What "Display" and "Broadcast" act on
+  const picked = () => {
+    if (tab === "npc") return npcs().filter(image => checked.has(image.actor));
+    const image = available().find(other => other.src === chosen);
+    return image ? [image] : [];
+  };
 
   // Only the users who are connected, named as on the images (see images.look): for a player, the
   // Game Master is one of them
@@ -104,14 +126,15 @@
         ${!isGM ? "" : `<div style="display:flex;align-items:flex-end;">
           <span style="flex:none;width:12px;border-bottom:1px solid ${TAB_LINE};"></span>
           <button type="button" class="show-tab" data-tab="broadcast" style="${TAB_STYLE}">${escape(t("show.tab_broadcast"))}</button>
+          <button type="button" class="show-tab" data-tab="npc" style="${TAB_STYLE}">${escape(t("show.tab_npc"))}</button>
           <button type="button" class="show-tab" data-tab="collections" style="${TAB_STYLE}">${escape(t("show.tab_collections"))}</button>
           <span style="flex:1;border-bottom:1px solid ${TAB_LINE};"></span>
         </div>`}
         <div class="show-hint" style="min-height:1.3em;padding:0 4px;text-align:center;font-size:0.85rem;font-style:italic;opacity:0.75;"></div>
         <div class="show-pane-broadcast" style="display:flex;flex-direction:column;gap:6px;">
         <div style="display:flex;gap:12px;height:min(440px,55vh);">
-          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
-            <div style="text-align:center;font-weight:bold;">${escape(t("show.images"))}</div>
+          <div class="show-source" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
+            <div class="show-list-title" style="text-align:center;font-weight:bold;"></div>
             <div class="show-list" style="flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,92px);gap:12px;justify-content:center;align-content:start;align-items:start;padding:8px 4px;"></div>
             <div style="display:flex;justify-content:center;">
               <button type="button" class="show-view" style="${BUTTON_STYLE}"><i class="fa-solid fa-eye"></i> ${escape(t("show.view"))}</button>
@@ -121,7 +144,7 @@
             <div style="text-align:center;font-weight:bold;">${escape(t("show.recipients"))}</div>
             <div class="show-recipients" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:6px;"></div>
             <div style="display:flex;justify-content:center;">
-              <button type="button" class="show-send" style="${BUTTON_STYLE}">${escape(t("show.button"))}</button>
+              <button type="button" class="show-send" style="${BUTTON_STYLE}"><span class="show-send-label">${escape(t("show.button"))}</span></button>
             </div>
           </div>
         </div>
@@ -190,7 +213,64 @@
       </div>
     </div>`;
 
+  // Small round buttons in the corners of an NPC: to check it, and to take it off the list
+  const CORNER_STYLE = "position:absolute;width:22px;height:22px;min-height:0;margin:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid #8b5e3c;";
+  const npcTile = (image) => {
+    const on = checked.has(image.actor);
+    return `
+    <div class="show-npc-tile" data-actor="${escape(image.actor)}" style="display:flex;flex-direction:column;align-items:center;gap:4px;width:92px;">
+      <div style="position:relative;display:flex;">
+        <img class="show-npc" data-actor="${escape(image.actor)}" src="${escape(image.src)}" alt="${escape(image.title)}" title="${escape(image.title)}" style="width:80px;height:80px;object-fit:contain;cursor:pointer;${TILE_BORDER}" />
+        ${images.isShown(images.keyOf(image)) ? BADGE : ""}
+        <button type="button" class="show-npc-remove" title="${escape(t("show.npc_remove"))}" aria-label="${escape(t("show.npc_remove"))}" style="${CORNER_STYLE}top:-4px;left:-4px;background:#f6ecd7;color:#3b2f20;visibility:hidden;"><i class="fa-solid fa-xmark" style="margin:0;"></i></button>
+        <button type="button" class="show-npc-check" title="${escape(t("show.npc_check"))}" aria-label="${escape(t("show.npc_check"))}" aria-pressed="${on}" style="${CORNER_STYLE}bottom:-4px;left:-4px;background:${on ? "#26c6da" : "#f6ecd7"};color:#06343a;visibility:${on ? "visible" : "hidden"};">${on ? `<i class="fa-solid fa-check" style="margin:0;"></i>` : ""}</button>
+      </div>
+      <div style="font-size:0.95rem;font-weight:bold;text-align:center;overflow-wrap:anywhere;line-height:1.15;">${escape(image.title)}</div>
+    </div>`;
+  };
+
+  const renderNpcs = () => {
+    const list = npcs();
+    for (const id of checked) if (!list.some(image => image.actor === id)) checked.delete(id);
+    find(".show-list").innerHTML = list.length
+      ? list.map(npcTile).join("")
+      : `<div style="grid-column:1/-1;padding:16px;text-align:center;opacity:0.75;">${escape(t("show.npc_empty"))}</div>`;
+    root.querySelectorAll(".show-npc").forEach(el => clickable(el, () => checked.has(el.dataset.actor), () => {
+      const id = el.dataset.actor;
+      const again = lastClick.key === id && Date.now() - lastClick.time < DOUBLE_CLICK_MS;
+      lastClick = { key: id, time: Date.now() };
+      checked.clear();
+      checked.add(id);
+      if (again) display(picked()); else render();
+    }));
+    root.querySelectorAll(".show-npc-tile").forEach(tile => {
+      const id = tile.dataset.actor;
+      const check = tile.querySelector(".show-npc-check");
+      const remove = tile.querySelector(".show-npc-remove");
+      tile.addEventListener("mouseenter", () => { check.style.visibility = remove.style.visibility = "visible"; });
+      tile.addEventListener("mouseleave", () => {
+        remove.style.visibility = "hidden";
+        if (!checked.has(id)) check.style.visibility = "hidden";
+      });
+      check.addEventListener("click", () => {
+        if (checked.has(id)) checked.delete(id); else checked.add(id);
+        render();
+      });
+      remove.addEventListener("click", async () => {
+        checked.delete(id);
+        if (extra?.actor === id) extra = null;
+        await saveNpcs(npcIds().filter(other => other !== id));
+        render();
+      });
+    });
+  };
+
   const renderImages = () => {
+    find(".show-list-title").textContent = tab === "npc" ? t("show.npcs") : t("show.images");
+    if (tab === "npc") {
+      renderNpcs();
+      return;
+    }
     const list = available();
     if (!list.some(image => image.src === chosen)) chosen = null;
     find(".show-list").innerHTML = list.length
@@ -198,15 +278,18 @@
       : `<div style="grid-column:1/-1;padding:16px;text-align:center;opacity:0.75;">${escape(isGM ? t("show.empty_library", { name: library.name }) : t("show.empty_collection"))}</div>`;
     root.querySelectorAll(".show-thumb").forEach(el => clickable(el, () => el.dataset.src === chosen, () => {
       const { src } = el.dataset;
-      const again = lastClick.src === src && Date.now() - lastClick.time < DOUBLE_CLICK_MS;
-      lastClick = { src, time: Date.now() };
+      const again = lastClick.key === src && Date.now() - lastClick.time < DOUBLE_CLICK_MS;
+      lastClick = { key: src, time: Date.now() };
       chosen = src;
-      if (again) display(chosenImage()); else render();
+      if (again) display(picked()); else render();
     }));
   };
 
-  // Who can be chosen: the connected players who are not already looking at the chosen image
-  const seeing = () => chosen ? images.viewers(chosen) : new Set();
+  // Who can be chosen: the connected players who are not already looking at everything chosen
+  const seeing = () => {
+    const [first, ...others] = picked().map(image => images.viewers(images.keyOf(image)));
+    return new Set([...(first ?? [])].filter(id => others.every(ids => ids.has(id))));
+  };
   const selectable = () => {
     const already = seeing();
     return connected().filter(user => !already.has(user.id));
@@ -296,7 +379,7 @@
         if (waiting.has(key)) {   // second click: display, and leave the collection as it was
           clearTimeout(waiting.get(key));
           waiting.delete(key);
-          display(image);
+          display([image]);
           return;
         }
         waiting.set(key, setTimeout(() => {
@@ -322,24 +405,26 @@
       el.style.opacity = selected ? "1" : "0.65";
       el.setAttribute("aria-pressed", String(selected));
     });
-    find(".show-pane-broadcast").style.display = tab === "broadcast" ? "flex" : "none";
+    find(".show-pane-broadcast").style.display = tab === "collections" ? "none" : "flex";
     find(".show-pane-collections").style.display = tab === "collections" ? "flex" : "none";
   };
 
   // The hint and the buttons follow what is chosen
   const renderState = () => {
-    const image = chosenImage();
+    const chosenNow = picked();
     let hint;
     if (tab === "collections") {
       const player = game.users.get(collector);
       if (collector === EVERYBODY) hint = t("show.hint_collection_all");
       else hint = player ? t("show.hint_collection", { name: images.look(player).name }) : t("show.hint_player");
-    } else if (!image) hint = t("show.hint_pick");
+    } else if (!chosenNow.length) hint = tab === "npc" ? t("show.hint_pick_npc") : t("show.hint_pick");
     else if (recipients.size) hint = t("show.hint_count", { n: recipients.size });
     else hint = connected().length && !selectable().length ? t("show.hint_all_see") : t("show.hint_recipients");
     find(".show-hint").textContent = hint;
-    find(".show-view").disabled = !image;
-    find(".show-send").disabled = !image || !recipients.size;
+    find(".show-view").disabled = !chosenNow.length;
+    find(".show-send").disabled = !chosenNow.length || !recipients.size;
+    find(".show-send-label").textContent = chosenNow.length > 1
+      ? t("show.button_count", { n: chosenNow.length }) : t("show.button");
   };
 
   // Redrawing keeps each column where it was scrolled to
@@ -355,8 +440,23 @@
     scrolled.forEach(([column, top]) => { column.scrollTop = top; });
   };
 
-  const revealChosen = () => [...root.querySelectorAll(".show-thumb")]
-    .find(el => el.dataset.src === chosen)?.scrollIntoView({ block: "nearest" });
+  const revealChosen = () => (tab === "npc"
+    ? [...root.querySelectorAll(".show-npc")].find(el => checked.has(el.dataset.actor))
+    : [...root.querySelectorAll(".show-thumb")].find(el => el.dataset.src === chosen))
+    ?.scrollIntoView({ block: "nearest" });
+
+  // Chooses the image or the NPC taken from the screen, in its tab
+  const choose = (image) => {
+    extra = image;
+    if (image.actor) {
+      tab = "npc";
+      checked.clear();
+      checked.add(image.actor);
+    } else {
+      tab = "broadcast";
+      chosen = image.src;
+    }
+  };
 
   // The window closes once an image is viewed or shown, so that it does not hide it
   const closeWindow = () => {
@@ -369,18 +469,40 @@
     render();
   }));
   find(".show-stop").addEventListener("click", () => images.stopAll());
-  const display = (image) => {
-    if (!image) return;
+  const display = (list) => {
+    if (!list.length) return;
     closeWindow();
-    images.view(image);
+    list.forEach(image => images.view(image));
   };
-  find(".show-view").addEventListener("click", () => display(chosenImage()));
+  find(".show-view").addEventListener("click", () => display(picked()));
   find(".show-send").addEventListener("click", async () => {
-    const image = chosenImage();
-    if (!image || !recipients.size) return;
-    const shown = { src: image.src, title: image.title, recipients: [...recipients] };
+    const list = picked();
+    if (!list.length || !recipients.size) return;
+    const to = [...recipients];
     closeWindow();
-    await images.show(shown);
+    for (const image of list) await images.show({ ...image, recipients: to });
+  });
+
+  // Actors dragged from the Actors directory onto the list of the NPC tab
+  const source = find(".show-source");
+  source.addEventListener("dragover", event => {
+    if (tab === "npc") event.preventDefault();   // allows the drop
+  });
+  source.addEventListener("drop", async event => {
+    if (tab !== "npc") return;
+    event.preventDefault();
+    let data = null;
+    try {
+      data = JSON.parse(event.dataTransfer.getData("text/plain"));
+    } catch (_error) { /* not a document of Foundry */ }
+    if (data?.type !== "Actor" || !data.uuid) return;
+    const [kind, id, ...more] = data.uuid.split(".");
+    if (kind !== "Actor" || more.length || !game.actors.get(id)) {
+      ui.notifications.warn(t("show.npc_world_only"));
+      return;
+    }
+    if (!npcIds().includes(id)) await saveNpcs([...npcIds(), id]);
+    render();
   });
 
   // This window shares the stacking order of the images: the last one touched is in front
@@ -388,7 +510,8 @@
   root.addEventListener("pointerdown", toFront);
 
   // Kept up to date while open: what is shown or received, who is connected, the journal pages
-  const HOOKS = ["updateUser", "userConnected", "createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage"];
+  const HOOKS = ["updateUser", "userConnected", "createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage",
+    "updateActor", "deleteActor", "updateScene"];
   let hookIds = [];
   const stopListening = () => {
     hookIds.forEach(([hook, id]) => Hooks.off(hook, id));
@@ -406,9 +529,7 @@
     isOpen: () => root.isConnected,
     select: (image) => {
       if (image) {
-        extra = image;
-        chosen = image.src;
-        tab = "broadcast";
+        choose(image);
         render();
         revealChosen();
       }
@@ -416,6 +537,7 @@
     }
   };
 
+  if (pending) choose(pending);
   render();
   revealChosen();
   toFront();

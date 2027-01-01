@@ -184,6 +184,15 @@ diffuse plus. Avec **Tous**, une pastille comme *1/3* indique que seuls certains
 
 <p align="center"><img src="screenshots/handouts-distributing.png" alt="L'onglet Distribuer : Tous et les joueurs, connectés ou non" width="460"></p>
 
+**PNJ** (MJ seulement). Cet onglet sert à montrer les personnages non joueurs que la table rencontre. Glisses-y
+des acteurs depuis le répertoire des acteurs : la liste est conservée, et une croix au survol en retire un sans
+toucher à sa fiche. Clique un PNJ pour le choisir, ou coche-en plusieurs, puis **Afficher** ou **Diffuser** comme
+pour les aides de jeu. Le portrait et le nom viennent de la fiche de l'acteur, et le nom s'écrit sous l'image.
+
+Un PNJ diffusé appartient à la **scène active** : il quitte l'écran quand tu en actives une autre et revient avec
+elle, tant que tu n'as pas arrêté sa diffusion (**Arrêter toutes les diffusions** arrête aussi ceux des autres
+scènes). Il n'entre pas dans les collections des joueurs, qui ne peuvent pas le rediffuser.
+
 ### `start-session`
 
 Lancée au démarrage du monde. Elle dessine les cartes du tchat, branche le bouton **Répondre**, affiche les
