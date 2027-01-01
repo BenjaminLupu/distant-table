@@ -71,11 +71,11 @@ Rafraîchis la page (F5) après chaque installation.
 
 Une fois les macros installées, plus besoin de copier-coller : la macro `distant-table-updater`, dans le
 dossier Distant Table (meneur de jeu seulement), télécharge le dernier `install-macros.js` de ce dépôt et
-l'exécute. Si cette version est déjà installée, elle le dit et propose de la réinstaller. Après un changement sur
-GitHub, quelques minutes peuvent passer avant qu'elle le voie.
+l'exécute. Si cette version est déjà installée, elle le dit et propose de la réinstaller. Un changement poussé sur
+GitHub est vu en une minute au plus.
 
 Elle exécute avec les droits du meneur de jeu tout ce que contient la branche `main` du dépôt. Si tu fais ta
-propre copie du dépôt, change l'adresse en tête de [`update-macros.js`](update-macros.js).
+propre copie du dépôt, change le nom du dépôt en tête de [`update-macros.js`](update-macros.js).
 
 > **Astuce.** Le système SWADE poste son propre message dans le tchat quand un jeton est dépensé ou donné.
 > Pour éviter un doublon avec les cartes ci-dessous, désactive le réglage de monde SWADE qui notifie les

@@ -2,13 +2,27 @@
 // branch and runs it, unless this version is already installed. It runs with the rights of the
 // Game Master whatever the repository contains: point it to a repository that you trust.
 
-const INSTALLER_URL = "https://raw.githubusercontent.com/BenjaminLupu/distant-table/main/install-macros.js";
+const REPOSITORY = "BenjaminLupu/distant-table";
+const BRANCH = "main";
 
 if (!game.user.isGM) return ui.notifications.warn(t("update.gm_only"));
 
+// GitHub keeps the file of a branch in cache for 5 minutes, but the file of a commit never changes: the
+// last commit is asked first (an answer kept 1 minute at most; 60 requests per hour without an account).
+// Without that answer, the file of the branch is taken.
+let ref = BRANCH;
+try {
+  const commit = await fetch(`https://api.github.com/repos/${REPOSITORY}/commits/${BRANCH}`,
+    { cache: "no-store", headers: { Accept: "application/vnd.github.sha" } });
+  if (!commit.ok) throw new Error(`HTTP ${commit.status}`);
+  ref = (await commit.text()).trim();
+} catch (error) {
+  console.warn("Custom | The last commit is unknown: the installer may be a few minutes old", error);
+}
+
 let source;
 try {
-  const response = await fetch(INSTALLER_URL, { cache: "no-store" });
+  const response = await fetch(`https://raw.githubusercontent.com/${REPOSITORY}/${ref}/install-macros.js`, { cache: "no-store" });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   source = await response.text();
 } catch (error) {

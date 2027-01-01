@@ -90,8 +90,10 @@ work of the Game Master.
 
 ### The update
 
-`update-macros.js` downloads `install-macros.js` from the `main` branch (the address is at the top of the file)
-and runs it. The **version** is the generation date written at the top of the file. The installer stores it, with
+`update-macros.js` downloads `install-macros.js` and runs it (the repository and the branch are at the top of the
+file). GitHub keeps the address of a branch in cache for 5 minutes: the macro first asks the API for the last commit
+(cached 1 minute, 60 requests per hour without an account), then downloads the file of that commit. Without an answer,
+it takes the one of the branch. The **version** is the generation date written at the top of the file. The installer stores it, with
 the list of its macros, in the flag `world.installed` of the Distant Table folder. It removes that flag when it
 starts and only writes it at the end, if every file was uploaded: a failed installation is therefore done again.
 The update is only "already up to date" if the version is the same **and** every macro of the list exists; it then

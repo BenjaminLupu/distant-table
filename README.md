@@ -70,11 +70,11 @@ renamed. It also removes the trait roll macros that an earlier version installed
 
 Once the macros are installed, no more copy and paste: the `distant-table-updater` macro, in the Distant Table
 folder (Game Master only), downloads the latest `install-macros.js` of this repository and runs it. If that
-version is already installed, it says so and offers to install it again. After a change on GitHub, it may take a
-few minutes before the macro sees it.
+version is already installed, it says so and offers to install it again. A change pushed to GitHub is
+seen within a minute.
 
 It runs with the rights of the Game Master whatever the `main` branch of the repository contains. If you make
-your own copy of the repository, change the address at the top of [`update-macros.js`](update-macros.js).
+your own copy of the repository, change the name of the repository at the top of [`update-macros.js`](update-macros.js).
 
 > **Tip.** The SWADE system posts its own chat message when a Benny is spent or given. To avoid a
 > duplicate of the cards below, turn off the SWADE world setting that notifies Bennies in the chat

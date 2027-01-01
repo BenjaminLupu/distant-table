@@ -94,8 +94,10 @@ supprime jamais : il contient le travail du meneur de jeu.
 
 ### La mise à jour
 
-`update-macros.js` télécharge `install-macros.js` de la branche `main` (l'adresse est en tête du fichier) et
-l'exécute. La **version** est la date de génération écrite en tête du fichier. L'installeur la range, avec la liste
+`update-macros.js` télécharge `install-macros.js` et l'exécute (le dépôt et la branche sont en tête du fichier).
+L'adresse d'une branche est gardée 5 minutes en cache par GitHub : la macro demande d'abord à l'API le dernier commit
+(cache d'une minute, 60 demandes par heure sans compte), puis télécharge le fichier de ce commit. Sans réponse, elle
+prend celui de la branche. La **version** est la date de génération écrite en tête du fichier. L'installeur la range, avec la liste
 de ses macros, dans le drapeau `world.installed` du dossier Distant Table. Il efface ce drapeau au début et ne
 l'écrit qu'à la fin, si tous les fichiers ont été envoyés : une installation ratée est donc refaite. La mise à jour
 n'est « déjà à jour » que si la version est la même **et** que toutes les macros de la liste existent ; elle
