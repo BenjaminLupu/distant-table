@@ -154,7 +154,8 @@ handout: the name of the page is its title, and the order of the pages is the or
 the players. You can rename the journal. An image with a transparent background
 (a cut-out card) stays cut out on screen.
 
-**Broadcast.** Open the window, pick a handout, then:
+**Broadcast.** Open the window and click a handout to pick it, or check several (the box appears under the mouse) to
+show them at once, then:
 
 - **Display** (or a double click) opens it on your screen only;
 - pick connected players (or **All**), then **Broadcast** opens it for them and for you. A player can also
@@ -185,8 +186,8 @@ such as *1/3* says that only some players have it.
 **NPCs** (GM only). This third tab shows the non-player characters the table meets. Drag actors onto it from the Actors
 directory: the list is kept, and a cross that appears over an NPC takes it off the list without touching the actor.
 Click an NPC to pick it, or check several, then **Display** or **Broadcast** as with handouts. The portrait and the
-name come from the actor: an NPC is shown as a **card**, taller than wide, with their name, one zoom step larger
-than a handout. The portrait fills the card: it is cropped if needed, keeping the top.
+name come from the actor: an NPC is shown as a **card**, taller than wide, with their name, as tall as a
+handout. The portrait fills the card: it is cropped if needed, keeping the top.
 
 The window of the GM opens again on the tab used last.
 

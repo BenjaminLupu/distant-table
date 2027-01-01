@@ -1,9 +1,10 @@
 /* Handouts (images to show). For the Game Master and the players.
 
-   A window, in the spirit of the dice palette (custom-roll.js), to pick an image and who sees it:
+   A window, in the spirit of the dice palette (custom-roll.js), to pick images and who sees them:
    - the Game Master picks in the image pages of the journal that install-macros.js creates ("Handouts"
      / "Aides de jeu", found by its flag, so it can be renamed);
    - a player picks in their collection: the images they were shown.
+   A click picks an image alone; the box in its corner adds it to the others, to show several at once.
    "Display" opens the image on this screen only; "Broadcast" opens it for the chosen users and for the
    sender. "Stop all broadcasts" takes back everything this user shows (the GM: what everybody
    shows). The window closes once an image is viewed or shown. An image that is
@@ -58,7 +59,7 @@
   const CAST_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:middle;"><path d="M3 8V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M3 12a8 8 0 0 1 8 8M3 16a4 4 0 0 1 4 4M3 20h.01"/></svg>`;
   const UNCAST_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:middle;"><path d="M3 8V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M3 12a8 8 0 0 1 8 8M3 16a4 4 0 0 1 4 4M3 20h.01"/><path d="M3 3l18 18"/></svg>`;
 
-  let chosen = pending?.src ?? null;   // path of the chosen image
+  const chosen = new Set();            // paths of the chosen images
   let extra = pending ?? null;         // an image taken from the screen that is not in the list
   const recipients = new Set();        // user ids
   // "broadcast", or for the Game Master "collections" or "npc": the one they used last
@@ -108,8 +109,7 @@
   // What "Display" and "Broadcast" act on
   const picked = () => {
     if (tab === "npc") return npcs().filter(image => checked.has(image.actor));
-    const image = available().find(other => other.src === chosen);
-    return image ? [image] : [];
+    return available().filter(image => chosen.has(image.src));
   };
 
   // Only the users who are connected, named as on the images (see images.look): for a player, the
@@ -207,11 +207,15 @@
     el.addEventListener("mouseleave", () => { el.innerHTML = CAST_ICON; });
     el.addEventListener("click", () => images.stop(el.dataset.key));
   });
-  const imageTile = (image, badge, tileClass = "show-thumb") => `
-    <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:92px;">
+  // Small round buttons in the corners of a tile: to check it, and to take an NPC off the list
+  const CORNER_STYLE = "position:absolute;width:22px;height:22px;min-height:0;margin:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid #8b5e3c;";
+  const checkButton = (on) => `<button type="button" class="show-check" title="${escape(t("show.check"))}" aria-label="${escape(t("show.check"))}" aria-pressed="${on}" style="${CORNER_STYLE}bottom:-4px;left:-4px;background:${on ? "#26c6da" : "#f6ecd7"};color:#06343a;visibility:${on ? "visible" : "hidden"};">${on ? `<i class="fa-solid fa-check" style="margin:0;"></i>` : ""}</button>`;
+  const imageTile = (image, badge, tileClass = "show-thumb", check = "") => `
+    <div class="show-tile" style="display:flex;flex-direction:column;align-items:center;gap:4px;width:92px;">
       <div style="position:relative;display:flex;">
-        <img class="${tileClass}" data-src="${escape(image.src)}" src="${escape(image.src)}" alt="${escape(image.title)}" title="${escape(image.title)}" style="width:80px;height:80px;object-fit:contain;cursor:pointer;${TILE_BORDER}" />
+        <img class="${tileClass}" data-src="${escape(image.src)}" data-key="${escape(image.src)}" src="${escape(image.src)}" alt="${escape(image.title)}" title="${escape(image.title)}" style="width:80px;height:80px;object-fit:contain;cursor:pointer;${TILE_BORDER}" />
         ${badge}
+        ${check}
       </div>
       <div style="font-size:0.95rem;font-weight:bold;text-align:center;overflow-wrap:anywhere;line-height:1.15;">${escape(image.title)}</div>
     </div>`;
@@ -227,21 +231,37 @@
       </div>
     </div>`;
 
-  // Small round buttons in the corners of an NPC: to check it, and to take it off the list
-  const CORNER_STYLE = "position:absolute;width:22px;height:22px;min-height:0;margin:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid #8b5e3c;";
-  const npcTile = (image) => {
-    const on = checked.has(image.actor);
-    return `
-    <div class="show-npc-tile" data-actor="${escape(image.actor)}" style="display:flex;flex-direction:column;align-items:center;gap:4px;width:92px;">
+  const npcTile = (image) => `
+    <div class="show-tile show-npc-tile" data-actor="${escape(image.actor)}" style="display:flex;flex-direction:column;align-items:center;gap:4px;width:92px;">
       <div style="position:relative;display:flex;">
-        <img class="show-npc" data-actor="${escape(image.actor)}" src="${escape(image.src)}" alt="${escape(image.title)}" title="${escape(image.title)}" style="width:80px;height:80px;object-fit:contain;cursor:pointer;${TILE_BORDER}" />
+        <img class="show-npc" data-key="${escape(image.actor)}" src="${escape(image.src)}" alt="${escape(image.title)}" title="${escape(image.title)}" style="width:80px;height:80px;object-fit:contain;cursor:pointer;${TILE_BORDER}" />
         ${castBadge(images.keyOf(image))}
         <button type="button" class="show-npc-remove" title="${escape(t("show.npc_remove"))}" aria-label="${escape(t("show.npc_remove"))}" style="${CORNER_STYLE}top:-4px;left:-4px;background:#f6ecd7;color:#3b2f20;visibility:hidden;"><i class="fa-solid fa-xmark" style="margin:0;"></i></button>
-        <button type="button" class="show-npc-check" title="${escape(t("show.npc_check"))}" aria-label="${escape(t("show.npc_check"))}" aria-pressed="${on}" style="${CORNER_STYLE}bottom:-4px;left:-4px;background:${on ? "#26c6da" : "#f6ecd7"};color:#06343a;visibility:${on ? "visible" : "hidden"};">${on ? `<i class="fa-solid fa-check" style="margin:0;"></i>` : ""}</button>
+        ${checkButton(checked.has(image.actor))}
       </div>
       <div style="font-size:0.95rem;font-weight:bold;text-align:center;overflow-wrap:anywhere;line-height:1.15;">${escape(image.title)}</div>
     </div>`;
-  };
+
+  // A click on a thumbnail picks it alone (twice: displays it); its box adds it to the others, or
+  // takes it off
+  const wireChoice = (thumbnails, set) => root.querySelectorAll(thumbnails).forEach(el => {
+    const { key } = el.dataset;
+    clickable(el, () => set.has(key), () => {
+      const again = lastClick.key === key && Date.now() - lastClick.time < DOUBLE_CLICK_MS;
+      lastClick = { key, time: Date.now() };
+      set.clear();
+      set.add(key);
+      if (again) display(picked()); else render();
+    });
+    const tile = el.closest(".show-tile");
+    const check = tile.querySelector(".show-check");
+    tile.addEventListener("mouseenter", () => { check.style.visibility = "visible"; });
+    tile.addEventListener("mouseleave", () => { if (!set.has(key)) check.style.visibility = "hidden"; });
+    check.addEventListener("click", () => {
+      if (set.has(key)) set.delete(key); else set.add(key);
+      render();
+    });
+  });
 
   const renderNpcs = () => {
     const list = npcs();
@@ -249,27 +269,12 @@
     find(".show-list").innerHTML = list.length
       ? list.map(npcTile).join("")
       : `<div style="grid-column:1/-1;padding:16px;text-align:center;opacity:0.75;">${escape(t("show.npc_empty"))}</div>`;
-    root.querySelectorAll(".show-npc").forEach(el => clickable(el, () => checked.has(el.dataset.actor), () => {
-      const id = el.dataset.actor;
-      const again = lastClick.key === id && Date.now() - lastClick.time < DOUBLE_CLICK_MS;
-      lastClick = { key: id, time: Date.now() };
-      checked.clear();
-      checked.add(id);
-      if (again) display(picked()); else render();
-    }));
+    wireChoice(".show-npc", checked);
     root.querySelectorAll(".show-npc-tile").forEach(tile => {
       const id = tile.dataset.actor;
-      const check = tile.querySelector(".show-npc-check");
       const remove = tile.querySelector(".show-npc-remove");
-      tile.addEventListener("mouseenter", () => { check.style.visibility = remove.style.visibility = "visible"; });
-      tile.addEventListener("mouseleave", () => {
-        remove.style.visibility = "hidden";
-        if (!checked.has(id)) check.style.visibility = "hidden";
-      });
-      check.addEventListener("click", () => {
-        if (checked.has(id)) checked.delete(id); else checked.add(id);
-        render();
-      });
+      tile.addEventListener("mouseenter", () => { remove.style.visibility = "visible"; });
+      tile.addEventListener("mouseleave", () => { remove.style.visibility = "hidden"; });
       remove.addEventListener("click", async () => {
         checked.delete(id);
         if (extra?.actor === id) extra = null;
@@ -286,17 +291,11 @@
       return;
     }
     const list = available();
-    if (!list.some(image => image.src === chosen)) chosen = null;
+    for (const src of chosen) if (!list.some(image => image.src === src)) chosen.delete(src);
     find(".show-list").innerHTML = list.length
-      ? list.map(image => imageTile(image, castBadge(image.src))).join("")
+      ? list.map(image => imageTile(image, castBadge(image.src), "show-thumb", checkButton(chosen.has(image.src)))).join("")
       : `<div style="grid-column:1/-1;padding:16px;text-align:center;opacity:0.75;">${escape(isGM ? t("show.empty_library", { name: library.name }) : t("show.empty_collection"))}</div>`;
-    root.querySelectorAll(".show-thumb").forEach(el => clickable(el, () => el.dataset.src === chosen, () => {
-      const { src } = el.dataset;
-      const again = lastClick.key === src && Date.now() - lastClick.time < DOUBLE_CLICK_MS;
-      lastClick = { key: src, time: Date.now() };
-      chosen = src;
-      if (again) display(picked()); else render();
-    }));
+    wireChoice(".show-thumb", chosen);
   };
 
   // Who can be chosen: the connected players who are not already looking at everything chosen
@@ -455,9 +454,8 @@
     scrolled.forEach(([column, top]) => { column.scrollTop = top; });
   };
 
-  const revealChosen = () => (tab === "npc"
-    ? [...root.querySelectorAll(".show-npc")].find(el => checked.has(el.dataset.actor))
-    : [...root.querySelectorAll(".show-thumb")].find(el => el.dataset.src === chosen))
+  const revealChosen = () => [...root.querySelectorAll(tab === "npc" ? ".show-npc" : ".show-thumb")]
+    .find(el => (tab === "npc" ? checked : chosen).has(el.dataset.key))
     ?.scrollIntoView({ block: "nearest" });
 
   // Chooses the image or the NPC taken from the screen, in its tab
@@ -469,7 +467,8 @@
       checked.add(image.actor);
     } else {
       tab = "broadcast";
-      chosen = image.src;
+      chosen.clear();
+      chosen.add(image.src);
     }
   };
 

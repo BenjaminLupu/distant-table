@@ -70,6 +70,7 @@
 
   "show.button": "Broadcast",
   "show.button_count": "Broadcast ({n})",
+  "show.check": "Check to pick several",
   "show.close": "Close",
   "show.current": "Being shown",
   "show.empty_collection": "Your collection is empty: the handouts you are shown will appear here.",
@@ -91,7 +92,6 @@
   "show.no_player": "No player in this world.",
   "show.nobody": "No player connected.",
   "show.not_ready": "start-session is not active: refresh the page (F5).",
-  "show.npc_check": "Check to pick several",
   "show.npc_empty": "Drag actors here from the Actors directory.",
   "show.npc_remove": "Remove from the list",
   "show.npc_world_only": "Only the actors of this world can be added: import this one first.",

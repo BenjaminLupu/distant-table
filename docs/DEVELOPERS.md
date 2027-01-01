@@ -235,7 +235,7 @@ A player can only write on themselves, the GM on everybody. Several rules come f
 ### Choices
 
 - **A display of our own**, not Foundry's image window: no frame, so a cut-out image stays cut out, and each
-  user moves and sizes it. It appears at half the height of the screen.
+  user moves and sizes it. It appears at 32% of the height of the screen; an NPC card (a 5/7 portrait, cropped) has the same height, its border and name included.
 - **Magnifier buttons**, not the mouse wheel: the wheel did not zoom the scene, but it had to be aimed at the
   image, which is hard when the image is cut out.
 - **Double click.** It is followed by hand, since the first click redraws the column. In *Hand out*, a single

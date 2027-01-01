@@ -157,7 +157,8 @@ joueurs de se le montrer entre eux. Rien n'est écrit dans le tchat.
 joueurs. Tu peux renommer le journal. Une image au fond
 transparent (une carte détourée) reste détourée à l'écran.
 
-**Diffuser.** Ouvre la fenêtre, choisis une aide de jeu, puis :
+**Diffuser.** Ouvre la fenêtre et clique une aide de jeu pour la choisir, ou coche-en plusieurs (la case apparaît au
+survol) pour les montrer d'un coup, puis :
 
 - **Afficher** (ou double-clic) l'ouvre sur ton écran seulement ;
 - choisis des joueurs connectés (ou **Tous**), puis **Diffuser** l'ouvre chez eux et chez toi. Un joueur peut
@@ -188,7 +189,7 @@ diffuse plus. Avec **Tous**, une pastille comme *1/3* indique que seuls certains
 des acteurs depuis le répertoire des acteurs : la liste est conservée, et une croix au survol en retire un sans
 toucher à sa fiche. Clique un PNJ pour le choisir, ou coche-en plusieurs, puis **Afficher** ou **Diffuser** comme
 pour les aides de jeu. Le portrait et le nom viennent de la fiche de l'acteur : un PNJ s'affiche comme une **carte**, plus haute que
-large, avec son nom, un cran plus grande qu'une aide de jeu. Le portrait remplit la carte : il est recadré au
+large, avec son nom, de la même hauteur qu'une aide de jeu. Le portrait remplit la carte : il est recadré au
 besoin, en gardant le haut.
 
 La fenêtre du MJ se rouvre sur le dernier onglet utilisé.

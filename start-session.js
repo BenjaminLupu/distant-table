@@ -823,7 +823,7 @@ if (!game._privateMessageSoundHooked) {
 // screen without any frame (a cut-out card stays cut out): each user moves, enlarges, reduces or
 // closes it on their own screen, and whoever shows it can withdraw it for everybody. Every image
 // first appears at the same height, whatever the size of its file. An NPC is shown as a card, taller
-// than wide, with their name: it first appears one zoom step larger than a handout.
+// than wide, with their name: the card first appears at that same height.
 // No socket is needed: what a user shows is written in that user's flags (flags.world.shownImages:
 // { id, src, title, recipients, at }), and every client redraws from the flags of all users when one
 // of them changes. A player keeps every image they were shown (flags.world.imageCollection:
@@ -847,8 +847,7 @@ if (!game._showImageHooked) {
     const PALETTE_MACRO_KEY = "macro-show-image";
     const ZOOM_STEP = 1.25;       // one click on a magnifier
     const DEFAULT_HEIGHT = 0.32;  // of the screen height, when a handout appears
-    const CARD_HEIGHT = DEFAULT_HEIGHT * ZOOM_STEP;   // the portrait of an NPC card
-    const CARD_RATIO = 5 / 7;     // width / height of that portrait
+    const CARD_RATIO = 5 / 7;     // width / height of the portrait of an NPC card
     const MIN_HEIGHT = 120;       // pixels
     const elements = new Map();   // key (see keyOf) -> { root, caption, avatar, name, local }; no caption on a card
     const broken = new Set();     // paths that could not be loaded: not tried again on every change
@@ -1072,7 +1071,10 @@ if (!game._showImageHooked) {
         root.addEventListener("pointercancel", drop);
 
         img.addEventListener("load", () => {
-            setHeight(img, window.innerHeight * (actor ? CARD_HEIGHT : DEFAULT_HEIGHT));
+            const height = window.innerHeight * DEFAULT_HEIGHT;
+            setHeight(img, height);
+            // A card is as tall as a handout, with its border and its name: the portrait gets the rest
+            if (actor) setHeight(img, parseFloat(img.style.height) + height - frame.offsetHeight);
             place(root, (window.innerWidth - root.offsetWidth) / 2 + offset, (window.innerHeight - root.offsetHeight) / 2 + offset);
             root.style.visibility = "visible";
         }, { once: true });

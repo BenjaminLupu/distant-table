@@ -246,7 +246,7 @@ Un joueur ne peut écrire que sur lui-même, le MJ sur tout le monde. De là vie
 
 - **Un affichage à nous**, et non la fenêtre d'image de Foundry : pas de cadre, donc une image détourée le
   reste, et chacun la déplace et la dimensionne. Elle apparaît à 32 % de la hauteur de l'écran ; la carte d'un PNJ
-  (portrait en 5/7, recadré) un cran de loupe plus grande.
+  (portrait en 5/7, recadré) a la même hauteur, bordure et nom compris.
 - **Des boutons loupe** et non la molette : la molette ne zoomait pas la scène, mais il fallait viser l'image,
   difficile quand elle est détourée.
 - **Double-clic.** Il est suivi à la main, car le premier clic redessine la colonne. Dans *Distribuer*, un clic
