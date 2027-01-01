@@ -822,7 +822,8 @@ if (!game._privateMessageSoundHooked) {
 // Images that the Game Master or a player shows to others (show-image.js). An image floats on the
 // screen without any frame (a cut-out card stays cut out): each user moves, enlarges, reduces or
 // closes it on their own screen, and whoever shows it can withdraw it for everybody. Every image
-// first appears at the same height, whatever the size of its file.
+// first appears at the same height, whatever the size of its file. An NPC is shown as a card, taller
+// than wide, with their name: it first appears one zoom step larger than a handout.
 // No socket is needed: what a user shows is written in that user's flags (flags.world.shownImages:
 // { id, src, title, recipients, at }), and every client redraws from the flags of all users when one
 // of them changes. A player keeps every image they were shown (flags.world.imageCollection:
@@ -844,10 +845,12 @@ if (!game._showImageHooked) {
     game._showImageHooked = true;
 
     const PALETTE_MACRO_KEY = "macro-show-image";
-    const DEFAULT_HEIGHT = 0.5;   // of the screen height, when an image appears
     const ZOOM_STEP = 1.25;       // one click on a magnifier
+    const DEFAULT_HEIGHT = 0.32;  // of the screen height, when a handout appears
+    const CARD_HEIGHT = DEFAULT_HEIGHT * ZOOM_STEP;   // the portrait of an NPC card
+    const CARD_RATIO = 5 / 7;     // width / height of that portrait
     const MIN_HEIGHT = 120;       // pixels
-    const elements = new Map();   // key (see keyOf) -> { root, caption, avatar, name, local }
+    const elements = new Map();   // key (see keyOf) -> { root, caption, avatar, name, local }; no caption on a card
     const broken = new Set();     // paths that could not be loaded: not tried again on every change
     let topZ = 10000;             // above the windows of Foundry
     let writing = Promise.resolve();
@@ -940,9 +943,12 @@ if (!game._showImageHooked) {
 
     // Height of an image, kept within what the screen can hold (the caption goes under it)
     const setHeight = (img, height) => {
-        const ratio = img.naturalWidth / img.naturalHeight || 1;
+        const card = img.dataset.card === "true";
+        const ratio = card ? CARD_RATIO : img.naturalWidth / img.naturalHeight || 1;
         const highest = Math.min(window.innerHeight * 0.92 - 40, (window.innerWidth * 0.95) / ratio);
-        img.style.height = `${Math.round(Math.min(Math.max(height, MIN_HEIGHT), highest))}px`;
+        const kept = Math.round(Math.min(Math.max(height, MIN_HEIGHT), highest));
+        img.style.height = `${kept}px`;
+        if (card) img.style.width = `${Math.round(kept * ratio)}px`;   // the portrait is cropped
     };
 
     // The top right corner stays in place, so that the buttons stay under the mouse from one click
@@ -999,15 +1005,18 @@ if (!game._showImageHooked) {
         img.draggable = false;
         // The shadow follows the shape of the image, transparent parts included
         img.style.cssText = "display:block;max-width:none;border:none;cursor:grab;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6));";
+        if (actor) {
+            // A card: the portrait fills it (the top is kept, where the face is), the name below
+            img.dataset.card = "true";
+            frame.style.cssText = `${PARCHMENT}position:relative;padding:6px 6px 2px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,0.6);cursor:grab;`;
+            img.style.cssText = "display:block;max-width:none;cursor:grab;object-fit:cover;object-position:center top;border:1px solid #8b5e3c;border-radius:7px;";
+        }
 
         const tools = document.createElement("div");
         tools.style.cssText = "position:absolute;top:4px;right:4px;width:max-content;display:flex;gap:6px;visibility:hidden;";
         // Withdraw for everybody: only on an image that this user shows (the GM: any shown image), see
-        // setSharers. First in the row, away from the cross that closes it here only.
-        const withdrawButton = toolButton(UNCAST_ICON, t("show.withdraw"), () => {
-            element.local = false;   // closes here too, even if this user had first looked at it alone
-            for (const userId of element.sharers) withdraw({ userId, key });
-        });
+        // setWithdraw. First in the row, away from the cross that closes it here only.
+        const withdrawButton = toolButton(UNCAST_ICON, t("show.withdraw"), () => stop(key));
         withdrawButton.style.display = "none";
         withdrawButton.dataset.action = "withdraw";
         // Only the Game Master broadcasts an NPC: a player would turn it into a handout
@@ -1031,8 +1040,16 @@ if (!game._showImageHooked) {
         const name = document.createElement("span");
         caption.append(avatar, name);
 
-        frame.append(img, tools);
-        root.append(frame, caption);
+        if (actor) {
+            // On the card itself, and wrapped to the width of the portrait
+            name.style.cssText = "display:block;width:0;min-width:100%;padding:4px 0 2px;text-align:center;white-space:normal;overflow-wrap:anywhere;font-size:1.1rem;font-weight:bold;line-height:1.15;";
+            name.textContent = title;
+            frame.append(img, name, tools);
+            root.append(frame);
+        } else {
+            frame.append(img, tools);
+            root.append(frame, caption);
+        }
 
         root.addEventListener("pointerenter", () => { tools.style.visibility = "visible"; });
         root.addEventListener("pointerleave", () => { tools.style.visibility = "hidden"; });
@@ -1055,7 +1072,7 @@ if (!game._showImageHooked) {
         root.addEventListener("pointercancel", drop);
 
         img.addEventListener("load", () => {
-            setHeight(img, window.innerHeight * DEFAULT_HEIGHT);
+            setHeight(img, window.innerHeight * (actor ? CARD_HEIGHT : DEFAULT_HEIGHT));
             place(root, (window.innerWidth - root.offsetWidth) / 2 + offset, (window.innerHeight - root.offsetHeight) / 2 + offset);
             root.style.visibility = "visible";
         }, { once: true });
@@ -1065,8 +1082,7 @@ if (!game._showImageHooked) {
             ui.notifications.warn(t("show.load_failed", { title }));
         }, { once: true });
 
-        // sharers: the users whose showing of this image the withdraw button takes back
-        const element = { root, caption, avatar, name, withdrawButton, actor, sharers: [], local: false };
+        const element = { root, caption: actor ? null : caption, avatar, name, withdrawButton, actor, local: false };
         elements.set(key, element);
         document.body.append(root);
         img.src = src;
@@ -1074,30 +1090,34 @@ if (!game._showImageHooked) {
     };
 
     const setCaption = (element, show) => {
+        if (element.actor) {   // a card carries the name of the NPC
+            if (show) element.name.textContent = show.title;
+            return;
+        }
         const user = show ? game.users.get(show.userId) : null;
         if (!user) {
             element.caption.style.display = "none";
             return;
         }
         const who = look(user);
-        // Under an NPC: their name, rather than who broadcasts it
-        element.avatar.style.display = element.actor ? "none" : "";
         element.avatar.src = who.avatar;
-        element.name.textContent = element.actor ? show.title : who.name;
-        element.name.style.padding = element.actor ? "3px 0 3px 9px" : "0";
-        element.caption.title = element.actor ? show.title : t("show.shown_by", { name: who.name });
+        element.name.textContent = who.name;
+        element.caption.title = t("show.shown_by", { name: who.name });
         element.caption.style.display = "flex";
     };
 
     // Whose showing of this image can be withdrawn from here: this user's own, or for the GM
     // everybody's, including the ones the GM is not a recipient of ("for everybody" means everybody)
-    const setSharers = (element, key) => {
-        element.sharers = [];
-        for (const user of game.users) {
-            if (!game.user.isGM && user.id !== game.user.id) continue;
-            if (shownBy(user).some(entry => keyOf(entry) === key && inScene(entry))) element.sharers.push(user.id);
-        }
-        element.withdrawButton.style.display = element.sharers.length ? "flex" : "none";
+    const sharersOf = (key) => [...game.users].filter(user => (game.user.isGM || user.id === game.user.id)
+        && shownBy(user).some(entry => keyOf(entry) === key && inScene(entry)));
+    const canStop = (key) => sharersOf(key).length > 0;
+    const stop = (key) => {
+        const element = elements.get(key);
+        if (element) element.local = false;   // closes here too, even if this user had first looked at it alone
+        return Promise.all(sharersOf(key).map(user => withdraw({ userId: user.id, key })));
+    };
+    const setWithdraw = (element, key) => {
+        element.withdrawButton.style.display = canStop(key) ? "flex" : "none";
     };
 
     // Puts on screen what is shown to this client, and takes away what is not shown any more
@@ -1107,7 +1127,7 @@ if (!game._showImageHooked) {
             if (wanted.has(key)) continue;
             if (element.local) {   // looked at by this user alone: it stays
                 setCaption(element, null);
-                setSharers(element, key);
+                setWithdraw(element, key);
             } else closeElement(key);
         }
         const received = [];
@@ -1118,7 +1138,7 @@ if (!game._showImageHooked) {
             const latest = shows.reduce((a, b) => (b.at > a.at ? b : a));
             if (latest.userId === game.user.id) element.local = false;   // shared: withdrawing it closes it here too
             setCaption(element, latest);
-            setSharers(element, key);
+            setWithdraw(element, key);
         }
         if (!game.user.isGM && received.length) remember(received);
     };
@@ -1266,7 +1286,7 @@ if (!game._showImageHooked) {
     };
 
     game.showImages = {
-        view, show, withdraw, stopAll, canStopAll, isShown, viewers, give, takeBack, look, nextZ,
+        view, show, withdraw, stop, canStop, stopAll, canStopAll, isShown, viewers, give, takeBack, look, nextZ,
         collection: (userId) => collectionOf(userId ? game.users.get(userId) : game.user),
         isOnScreen: (key) => elements.has(key),
         keyOf,

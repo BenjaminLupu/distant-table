@@ -224,6 +224,7 @@ Tout est écrit dans les drapeaux des utilisateurs (`flags.world.…`), et chaqu
 | `closedShows` | chacun | les `id` des diffusions qu'il a fermées |
 | `newHandouts` | un joueur | `id`, `src`, `title` : donné par le MJ, pas encore annoncé |
 | `npcList` | le MJ | les identifiants des acteurs de son onglet *PNJ* |
+| `showImagesTab` | le MJ | le dernier onglet utilisé |
 
 Un **PNJ** diffusé ajoute deux champs à `shownImages` : `actor` (l'identifiant de l'acteur) et `scene`. Il ne
 compte que quand cette scène est la scène active (`inScene`), et `updateScene` redessine au changement. Ce qui est
@@ -244,7 +245,8 @@ Un joueur ne peut écrire que sur lui-même, le MJ sur tout le monde. De là vie
 ### Choix
 
 - **Un affichage à nous**, et non la fenêtre d'image de Foundry : pas de cadre, donc une image détourée le
-  reste, et chacun la déplace et la dimensionne. Elle apparaît à la moitié de la hauteur de l'écran.
+  reste, et chacun la déplace et la dimensionne. Elle apparaît à 32 % de la hauteur de l'écran ; la carte d'un PNJ
+  (portrait en 5/7, recadré) un cran de loupe plus grande.
 - **Des boutons loupe** et non la molette : la molette ne zoomait pas la scène, mais il fallait viser l'image,
   difficile quand elle est détourée.
 - **Double-clic.** Il est suivi à la main, car le premier clic redessine la colonne. Dans *Distribuer*, un clic

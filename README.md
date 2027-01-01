@@ -167,7 +167,8 @@ of their character for a GM who has one). Each user moves it, enlarges or reduce
 it on their own screen. The buttons appear when the mouse is over it; one of them reopens the window to
 broadcast it to others.
 
-In the window, a handout being broadcast has a badge, and the users who already see it are greyed out. A
+In the window, a handout being broadcast has a badge, and the users who already see it are greyed out. Clicking
+the badge stops that broadcast (the GM any of them, a player their own). A
 broadcast **ends by itself** when no connected user has it on screen any more. It can also be stopped from the
 image, or everything at once with **Stop all broadcasts** (the GM stops everything, a player their own).
 
@@ -181,10 +182,13 @@ such as *1/3* says that only some players have it.
 
 <p align="center"><img src="screenshots/handouts-distributing.png" alt="The Hand out tab: All and the players, connected or not" width="460"></p>
 
-**NPCs** (GM only). This tab shows the non-player characters the table meets. Drag actors onto it from the Actors
+**NPCs** (GM only). This third tab shows the non-player characters the table meets. Drag actors onto it from the Actors
 directory: the list is kept, and a cross that appears over an NPC takes it off the list without touching the actor.
 Click an NPC to pick it, or check several, then **Display** or **Broadcast** as with handouts. The portrait and the
-name come from the actor, and the name is written under the image.
+name come from the actor: an NPC is shown as a **card**, taller than wide, with their name, one zoom step larger
+than a handout. The portrait fills the card: it is cropped if needed, keeping the top.
+
+The window of the GM opens again on the tab used last.
 
 A broadcast NPC belongs to the **active scene**: it leaves the screen when you activate another one and comes back
 with it, until you stop its broadcast (**Stop all broadcasts** also stops those of the other scenes). It does not

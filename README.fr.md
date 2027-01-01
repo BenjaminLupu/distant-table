@@ -170,7 +170,7 @@ personnage pour un MJ qui en a un). Chacun la déplace, l'agrandit ou la réduit
 propre écran. Les boutons apparaissent au survol ; l'un d'eux rouvre la fenêtre pour la diffuser à d'autres.
 
 Dans la fenêtre, une aide de jeu en cours de diffusion porte une pastille, et les personnes qui la voient déjà
-sont grisées. Une diffusion **s'arrête d'elle-même** quand plus aucun connecté ne l'a à l'écran. On peut aussi
+sont grisées. Un clic sur la pastille arrête cette diffusion-là (le MJ toutes, un joueur les siennes). Une diffusion **s'arrête d'elle-même** quand plus aucun connecté ne l'a à l'écran. On peut aussi
 l'arrêter depuis l'image, ou tout arrêter avec **Arrêter toutes les diffusions** (le MJ arrête tout, un joueur
 les siennes).
 
@@ -184,10 +184,14 @@ diffuse plus. Avec **Tous**, une pastille comme *1/3* indique que seuls certains
 
 <p align="center"><img src="screenshots/handouts-distributing.png" alt="L'onglet Distribuer : Tous et les joueurs, connectés ou non" width="460"></p>
 
-**PNJ** (MJ seulement). Cet onglet sert à montrer les personnages non joueurs que la table rencontre. Glisses-y
+**PNJ** (MJ seulement). Ce troisième onglet sert à montrer les personnages non joueurs que la table rencontre. Glisses-y
 des acteurs depuis le répertoire des acteurs : la liste est conservée, et une croix au survol en retire un sans
 toucher à sa fiche. Clique un PNJ pour le choisir, ou coche-en plusieurs, puis **Afficher** ou **Diffuser** comme
-pour les aides de jeu. Le portrait et le nom viennent de la fiche de l'acteur, et le nom s'écrit sous l'image.
+pour les aides de jeu. Le portrait et le nom viennent de la fiche de l'acteur : un PNJ s'affiche comme une **carte**, plus haute que
+large, avec son nom, un cran plus grande qu'une aide de jeu. Le portrait remplit la carte : il est recadré au
+besoin, en gardant le haut.
+
+La fenêtre du MJ se rouvre sur le dernier onglet utilisé.
 
 Un PNJ diffusé appartient à la **scène active** : il quitte l'écran quand tu en actives une autre et revient avec
 elle, tant que tu n'as pas arrêté sa diffusion (**Arrêter toutes les diffusions** arrête aussi ceux des autres

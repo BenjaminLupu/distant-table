@@ -7,13 +7,14 @@
    "Display" opens the image on this screen only; "Broadcast" opens it for the chosen users and for the
    sender. "Stop all broadcasts" takes back everything this user shows (the GM: what everybody
    shows). The window closes once an image is viewed or shown. An image that is
-   shown has a "cast" badge, and the users who already see it cannot be chosen. Two columns, each with
+   shown has a "cast" badge, which stops that broadcast when clicked (if this user may), and the users who already see it cannot be chosen. Two columns, each with
    its own scroll bar: the images, and the recipients with the buttons.
    The Game Master has a second tab, "Hand out" / "Distribuer": pick a player, connected or not, and click a
    handout to put it in their collection without showing it, or to take it back ("All": every
    player at once; a number on a handout says how many of them have it). In both tabs, a
    double click on a handout displays it.
-   The Game Master also has an "NPCs" / "PNJ" tab: they drag actors onto it from the Actors directory
+   The Game Master also has a third tab, "NPCs" / "PNJ" (the last tab used is the one that opens next
+   time, flags.world.showImagesTab): they drag actors onto it from the Actors directory
    (the list is kept in their flags, flags.world.npcList), check one or several, and display or
    broadcast their portraits. An NPC stays on screen only while the scene where it was broadcast is the
    active one, and does not go into the collections (see start-session.js).
@@ -60,7 +61,10 @@
   let chosen = pending?.src ?? null;   // path of the chosen image
   let extra = pending ?? null;         // an image taken from the screen that is not in the list
   const recipients = new Set();        // user ids
-  let tab = "broadcast";               // or "npc" or "collections" (Game Master only)
+  // "broadcast", or for the Game Master "collections" or "npc": the one they used last
+  const TABS = ["broadcast", "collections", "npc"];
+  const lastTab = isGM ? game.user.getFlag("world", "showImagesTab") : null;
+  let tab = TABS.includes(lastTab) ? lastTab : "broadcast";
   const checked = new Set();           // actor ids: the NPCs chosen in their tab
   let collector = null;                // the player whose collection is shown in that tab, or all
   const EVERYBODY = "*";
@@ -126,8 +130,8 @@
         ${!isGM ? "" : `<div style="display:flex;align-items:flex-end;">
           <span style="flex:none;width:12px;border-bottom:1px solid ${TAB_LINE};"></span>
           <button type="button" class="show-tab" data-tab="broadcast" style="${TAB_STYLE}">${escape(t("show.tab_broadcast"))}</button>
-          <button type="button" class="show-tab" data-tab="npc" style="${TAB_STYLE}">${escape(t("show.tab_npc"))}</button>
           <button type="button" class="show-tab" data-tab="collections" style="${TAB_STYLE}">${escape(t("show.tab_collections"))}</button>
+          <button type="button" class="show-tab" data-tab="npc" style="${TAB_STYLE}">${escape(t("show.tab_npc"))}</button>
           <span style="flex:1;border-bottom:1px solid ${TAB_LINE};"></span>
         </div>`}
         <div class="show-hint" style="min-height:1.3em;padding:0 4px;text-align:center;font-size:0.85rem;font-style:italic;opacity:0.75;"></div>
@@ -193,6 +197,16 @@
 
   const TILE_BORDER = "box-sizing:border-box;border-radius:6px;border:2px solid transparent;transition:border-color 0.15s ease, box-shadow 0.15s ease;";
   const BADGE = `<span class="show-badge" title="${escape(t("show.current"))}" style="position:absolute;top:-4px;right:-4px;display:flex;padding:3px;border-radius:50%;background:#f6ecd7;border:1px solid #8b5e3c;color:#3b2f20;pointer-events:none;">${CAST_ICON}</span>`;
+  // On what is being broadcast: a badge, which is a button to stop it for whoever may
+  const castBadge = (key) => {
+    if (!images.canStop(key)) return images.isShown(key) ? BADGE : "";
+    return `<button type="button" class="show-badge show-stop-one" data-key="${escape(key)}" title="${escape(t("show.withdraw"))}" aria-label="${escape(t("show.withdraw"))}" style="position:absolute;top:-4px;right:-4px;width:auto;height:auto;min-height:0;margin:0;padding:3px;display:flex;border-radius:50%;background:#f6ecd7;border:1px solid #8b5e3c;color:#3b2f20;cursor:pointer;">${CAST_ICON}</button>`;
+  };
+  const wireStopBadges = () => root.querySelectorAll(".show-stop-one").forEach(el => {
+    el.addEventListener("mouseenter", () => { el.innerHTML = UNCAST_ICON; });
+    el.addEventListener("mouseleave", () => { el.innerHTML = CAST_ICON; });
+    el.addEventListener("click", () => images.stop(el.dataset.key));
+  });
   const imageTile = (image, badge, tileClass = "show-thumb") => `
     <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:92px;">
       <div style="position:relative;display:flex;">
@@ -221,7 +235,7 @@
     <div class="show-npc-tile" data-actor="${escape(image.actor)}" style="display:flex;flex-direction:column;align-items:center;gap:4px;width:92px;">
       <div style="position:relative;display:flex;">
         <img class="show-npc" data-actor="${escape(image.actor)}" src="${escape(image.src)}" alt="${escape(image.title)}" title="${escape(image.title)}" style="width:80px;height:80px;object-fit:contain;cursor:pointer;${TILE_BORDER}" />
-        ${images.isShown(images.keyOf(image)) ? BADGE : ""}
+        ${castBadge(images.keyOf(image))}
         <button type="button" class="show-npc-remove" title="${escape(t("show.npc_remove"))}" aria-label="${escape(t("show.npc_remove"))}" style="${CORNER_STYLE}top:-4px;left:-4px;background:#f6ecd7;color:#3b2f20;visibility:hidden;"><i class="fa-solid fa-xmark" style="margin:0;"></i></button>
         <button type="button" class="show-npc-check" title="${escape(t("show.npc_check"))}" aria-label="${escape(t("show.npc_check"))}" aria-pressed="${on}" style="${CORNER_STYLE}bottom:-4px;left:-4px;background:${on ? "#26c6da" : "#f6ecd7"};color:#06343a;visibility:${on ? "visible" : "hidden"};">${on ? `<i class="fa-solid fa-check" style="margin:0;"></i>` : ""}</button>
       </div>
@@ -274,7 +288,7 @@
     const list = available();
     if (!list.some(image => image.src === chosen)) chosen = null;
     find(".show-list").innerHTML = list.length
-      ? list.map(image => imageTile(image, images.isShown(image.src) ? BADGE : "")).join("")
+      ? list.map(image => imageTile(image, castBadge(image.src))).join("")
       : `<div style="grid-column:1/-1;padding:16px;text-align:center;opacity:0.75;">${escape(isGM ? t("show.empty_library", { name: library.name }) : t("show.empty_collection"))}</div>`;
     root.querySelectorAll(".show-thumb").forEach(el => clickable(el, () => el.dataset.src === chosen, () => {
       const { src } = el.dataset;
@@ -433,6 +447,7 @@
       .map(find).filter(Boolean).map(column => [column, column.scrollTop]);
     renderTabs();
     renderImages();
+    wireStopBadges();
     renderRecipients();
     renderStop();
     if (isGM) renderCollections();
@@ -466,6 +481,7 @@
   };
   root.querySelectorAll(".show-tab").forEach(el => el.addEventListener("click", () => {
     tab = el.dataset.tab;
+    game.user.setFlag("world", "showImagesTab", tab);
     render();
   }));
   find(".show-stop").addEventListener("click", () => images.stopAll());

@@ -213,6 +213,7 @@ Everything is written in the flags of the users (`flags.world.…`), and every c
 | `imageCollection` | a player | `src`, `title`: what they keep |
 | `closedShows` | everybody | the `id` of the broadcasts they closed |
 | `npcList` | the GM | the ids of the actors in their *NPCs* tab |
+| `showImagesTab` | the GM | the tab used last |
 | `newHandouts` | a player | `id`, `src`, `title`: given by the GM, not announced yet |
 
 A broadcast **NPC** adds two fields to `shownImages`: `actor` (the actor's id) and `scene`. It only counts while
